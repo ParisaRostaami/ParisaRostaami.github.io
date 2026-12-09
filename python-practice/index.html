@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python debugging practice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm workbench for a nervous evening: clear, plain, nothing to decode.
+   IDEA: an exam-room code editor: the buggy file, the tests, a score, a clock.
+   PICTURE: the editor itself, with the test results directly under it.
+   COLOUR and TYPE: pink ground, white paper, teal = passing/actions, claret = failing; Libre Franklin + system mono.
+   LAYOUT: exercise list on the left (a drawer on narrow screens), editor and results in one column. */
+:root{color-scheme:light;--onteal:#fff;--amber:#ffe39a;--bg:#ffe3dc;--panel:#fffaf8;--ink:#1a1817;--mute:#5d524e;--line:#ecc4b9;--teal:#0d7680;--tealbg:#dcf0f1;--claret:#990f3d;--claretbg:#fbe1e8;--code:#fff;--gut:#fbefeb;--sel:#c9e9eb}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--onteal:#0c1d1f;--amber:#5a4710;--bg:#1c1512;--panel:#27201c;--ink:#f4ebe6;--mute:#b8aba5;--line:#43362f;--teal:#52c3cb;--tealbg:#12363a;--claret:#ff7f9f;--claretbg:#47192a;--code:#1f1815;--gut:#241c18;--sel:#1f4a4e}}
+:root[data-theme=dark]{color-scheme:dark;--onteal:#0c1d1f;--amber:#5a4710;--bg:#1c1512;--panel:#27201c;--ink:#f4ebe6;--mute:#b8aba5;--line:#43362f;--teal:#52c3cb;--tealbg:#12363a;--claret:#ff7f9f;--claretbg:#47192a;--code:#1f1815;--gut:#241c18;--sel:#1f4a4e}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:80px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,-apple-system,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+code,pre,textarea.ed,.gutter{font-family:ui-monospace,Menlo,"SF Mono",Consolas,monospace}
+code{overflow-wrap:anywhere;font-size:.92em}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px max(3vw,12px);background:var(--bg);border-bottom:1px solid var(--line)}
+.top .name{flex:1 1 220px;font-weight:800;font-size:18px;line-height:1.2}
+.top .name small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:600}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+:root[data-theme=dark] .btn.primary{color:#0c1d1f}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .btn.primary{color:#0c1d1f}}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.warn{border-color:var(--claret);color:var(--claret)}
+.menu{display:none}
+.clock{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+.clock b{font-variant-numeric:tabular-nums;font-size:20px;min-width:3.6em;text-align:right;white-space:nowrap}
+.clock.over b{color:var(--claret)}
+.clock .btn{min-height:36px;padding:0 10px;border:0;background:transparent;color:var(--teal)}
+.pystat{font-size:13px;color:var(--mute);white-space:nowrap}
+.pystat.err{color:var(--claret)}
+.wrap{display:grid;grid-template-columns:270px minmax(0,1fr);align-items:start}
+nav.side{position:sticky;top:65px;max-height:calc(100vh - 65px);overflow:auto;padding:14px 10px 30px max(1.5vw,10px);border-right:1px solid var(--line)}
+nav.side h3{font-size:13px;margin:16px 8px 6px;color:var(--mute);font-weight:600}
+nav.side a{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 10px;border-radius:10px;color:inherit;text-decoration:none;line-height:1.25}
+nav.side a span.t{flex:1}
+nav.side a[aria-current]{background:var(--panel);box-shadow:inset 3px 0 0 var(--teal)}
+nav.side a small{display:block;font-size:13px;color:var(--mute)}
+.chip{font-size:12px;padding:2px 7px;border-radius:99px;background:var(--tealbg);color:var(--teal);white-space:nowrap;font-weight:600}
+.sc{font-size:13px;font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+.sc.full{color:var(--teal);font-weight:600}
+.tips{margin:20px 8px 0;font-size:14px;color:var(--mute)}
+.tips summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--ink);font-weight:600}
+.tips li{margin:6px 0}
+main{padding:18px max(3vw,14px) 60px;max-width:1240px}
+h1{font-size:clamp(26px,3vw,36px);line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance}
+.meta{margin:0 0 14px;color:var(--mute)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:12px}
+.tabs button{min-height:44px;padding:0 14px;border:0;background:none;font-weight:600;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--teal)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.bar label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute);min-height:44px}
+.bar input[type=text]{width:9em;min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--code);font-size:16px}
+.bar input[type=checkbox]{width:22px;height:22px;accent-color:var(--teal)}
+.bar .sp{flex:1}
+.edbox{display:grid;grid-template-columns:auto minmax(0,1fr);height:clamp(320px,58vh,760px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--code)}
+.gutter{margin:0;padding:12px 8px 60px 10px;overflow:hidden;text-align:right;color:var(--mute);background:var(--gut);font-size:15px;line-height:22px;user-select:none;-webkit-user-select:none;white-space:pre}
+textarea.ed{display:block;width:100%;height:100%;margin:0;padding:12px 12px 60px;border:0;resize:none;background:transparent;font-size:16px;line-height:22px;white-space:pre;overflow:auto;tab-size:4;outline:none}
+textarea.ed::selection{background:var(--sel)}
+.edbox:focus-within{border-color:var(--teal)}
+pre.ro{margin:0;padding:12px;max-height:70vh;overflow:auto;background:var(--code);border:1px solid var(--line);border-radius:12px;font-size:14px;line-height:21px}
+pre.ro .ln{display:inline-block;width:3.2em;color:var(--mute);user-select:none;-webkit-user-select:none}
+pre.ro .hl{background:var(--sel)}
+.mdx{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px clamp(14px,3vw,28px) 18px;max-width:900px}
+.mdx h2{font-size:24px;line-height:1.15;margin:20px 0 8px}.mdx h3{font-size:19px;margin:18px 0 6px}.mdx h4{font-size:16px;margin:14px 0 4px}
+.mdx p,.mdx li{max-width:70ch}
+.mdx pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;font-size:14px;line-height:1.45}
+.mdx table{border-collapse:collapse;margin:10px 0;font-size:15px;display:block;overflow-x:auto}
+.mdx td,.mdx th{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+.mdx th{background:var(--gut)}
+.mdx blockquote{margin:10px 0;padding:6px 14px;border-left:3px solid var(--teal);background:var(--tealbg)}
+.lock{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;max-width:640px}
+.lock p{margin:0 0 14px}
+#results{margin-top:16px}
+.sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:8px}
+.sum b{font-size:clamp(28px,4vw,40px);line-height:1;font-variant-numeric:tabular-nums}
+.sum span{color:var(--mute)}
+.meter{height:12px;border-radius:99px;background:var(--claretbg);overflow:hidden;margin-bottom:12px}
+.meter i{display:block;height:100%;background:var(--teal);width:0;transition:width .5s ease}
+@media (prefers-reduced-motion:reduce){.meter i{transition:none}}
+.rows{display:grid;gap:6px}
+.row{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.row>summary{list-style:none;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:10px 12px;cursor:pointer;min-height:44px}
+.row>summary::-webkit-details-marker{display:none}
+.tag{font-size:12px;font-weight:800;padding:2px 8px;border-radius:6px;align-self:start;margin-top:2px}
+.tag.FAIL,.tag.ERROR{background:var(--claretbg);color:var(--claret)}
+.tag.ok{background:var(--tealbg);color:var(--teal)}
+.row .nm{font-weight:600;overflow-wrap:anywhere}
+.row .msg{grid-column:2;font-family:ui-monospace,Menlo,monospace;font-size:13.5px;color:var(--mute);white-space:pre-wrap;overflow-wrap:anywhere}
+.row pre,.rawout pre{margin:0 12px 12px;padding:10px;background:var(--code);border:1px solid var(--line);border-radius:8px;overflow-x:auto;font-size:13.5px;line-height:1.45}
+.row pre a,.rawout pre a{color:var(--teal);font-weight:600}
+.okrows{margin-top:8px}
+.okrows>summary,.rawout>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--mute);font-weight:600}
+.okrows ul{margin:0;padding-left:20px;color:var(--mute);font-size:14px}
+.empty{color:var(--mute);background:var(--panel);border:1px dashed var(--line);border-radius:12px;padding:16px}
+.note{padding:12px 14px;border-radius:10px;background:var(--claretbg);color:var(--ink);margin-bottom:10px;white-space:pre-wrap}
+.diff{font-size:13.5px;line-height:1.5;background:var(--code);border:1px solid var(--line);border-radius:8px;padding:8px 0;overflow-x:auto;margin:0}
+.diff div{padding:0 12px;white-space:pre}
+.diff .a{background:var(--claretbg)}.diff .b{background:var(--tealbg)}.diff .gap{color:var(--mute)}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.q h3{margin:0 0 8px;font-size:17px}
+.q pre{margin:0 0 10px;background:var(--code);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;font-size:15px;line-height:1.45}
+.q textarea{width:100%;min-height:64px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--code);font-family:ui-monospace,Menlo,monospace;font-size:16px}
+.q .act{display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.q .res{margin-top:8px}
+.q .res pre{margin:4px 0 0}
+.verdict{font-weight:800}.verdict.y{color:var(--teal)}.verdict.n{color:var(--claret)}
+.qhead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;margin-bottom:14px}
+
+/* learn by watching */
+.loop{display:flex;flex-wrap:wrap;align-items:center;gap:6px;list-style:none;padding:0;margin:6px 0 14px}
+.loop li{display:flex;align-items:center;gap:8px;min-height:40px;padding:4px 14px 4px 6px;border-radius:99px;border:1px solid var(--line);background:var(--panel);font-weight:600;color:var(--mute);transition:background .25s,color .25s}
+.loop li b{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--gut);font-size:14px}
+.loop li.on{background:var(--teal);border-color:var(--teal);color:var(--onteal)}
+.loop li.on b{background:rgba(255,255,255,.28)}
+.loop .ar{border:0;background:none;padding:0;min-height:0;color:var(--mute);font-weight:400}
+.loop .again{border:0;background:none;padding:0 4px;font-size:14px;font-weight:400;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){.loop li{transition:none}}
+.say{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:12px}
+.say .k{font-size:14px;color:var(--mute);display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center}
+.say h2{font-size:clamp(21px,2.4vw,26px);line-height:1.15;margin:6px 0 6px}
+.say p{margin:0;max-width:78ch;font-size:17px}
+.dots{display:inline-flex;gap:4px;align-items:center}.dots i{width:11px;height:11px;border-radius:50%;border:2px solid var(--teal)}.dots i.f{background:var(--teal)}
+.nav{display:flex;gap:10px;align-items:center;margin:0 0 12px;flex-wrap:wrap}
+.nav .prog{flex:1 1 120px;height:6px;border-radius:99px;background:var(--line);overflow:hidden}.nav .prog i{display:block;height:100%;background:var(--teal);transition:width .3s}
+.nav input[type=range]{flex:1 1 140px;accent-color:var(--teal);min-height:44px}
+.nav .cnt{font-size:14px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.dgrid,.pgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;align-items:start}
+.dgrid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+#dCode{font-size:13.5px}
+#dCode>div{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
+#dCode>div>.n{align-self:flex-start}
+@media (max-width:1000px){.dgrid,.pgrid{grid-template-columns:minmax(0,1fr)}.dgrid.rf>:last-child{order:-1}}
+.cbox{background:var(--code);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.cbox .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 12px;font-size:13px;color:var(--mute);border-bottom:1px solid var(--line);min-height:40px}
+.cview{position:relative;margin:0;max-height:60vh;overflow:auto;padding:8px 0;font-family:ui-monospace,Menlo,"SF Mono",Consolas,monospace;font-size:14px;line-height:22px}
+.cview>div{display:flex;white-space:pre;padding-right:12px;min-width:max-content}
+.cview .n{flex:none;width:3em;text-align:right;padding-right:6px;color:var(--mute);user-select:none;-webkit-user-select:none}
+.cview .m{flex:none;width:1.6em;text-align:center;color:var(--teal);font-weight:800}
+.cview .hl{background:var(--amber)}
+.cview .chg{background:var(--tealbg)}
+.cview .del{background:var(--claretbg);color:var(--claret);text-decoration:line-through}
+.cview .cur{background:var(--tealbg);box-shadow:inset 4px 0 0 var(--teal)}
+.cview .prev{background:var(--gut)}
+.cview .err{background:var(--claretbg);box-shadow:inset 4px 0 0 var(--claret)}
+.cview .err .m{color:var(--claret)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mute);margin:8px 0 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:16px;height:12px;border-radius:3px;display:inline-block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-size:16px}
+.big{font-size:clamp(32px,4vw,44px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.delta{display:inline-block;margin-left:10px;padding:2px 8px;border-radius:8px;background:var(--tealbg);color:var(--teal);font-weight:800;font-size:16px;vertical-align:middle}
+.fg{display:grid;gap:8px;margin:10px 0}
+.fg div{border-radius:10px;padding:8px 12px;background:var(--gut)}
+.fg small{display:block;color:var(--mute);font-size:13px}
+.fg code{font-size:15px;overflow-wrap:anywhere}
+.fg .exp{background:var(--tealbg)}.fg .got{background:var(--claretbg)}
+.card pre{margin:8px 0 0;padding:10px;background:var(--code);border:1px solid var(--line);border-radius:8px;overflow-x:auto;font-size:13px;line-height:1.45}
+.card pre mark{background:var(--amber);color:inherit}
+.grp{display:grid;gap:6px}
+.grp div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:baseline}
+.grp b{font-variant-numeric:tabular-nums;color:var(--claret)}
+.grp small{grid-column:2;color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+.pchips{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px;margin-bottom:6px}
+.pchips button{flex:none;scroll-snap-align:start;min-height:40px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--panel);font-size:14px;white-space:nowrap}
+.pchips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+.seg button{min-height:40px;padding:0 14px;border:0;background:none;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--teal);color:var(--onteal)}
+.watch{margin:2px 0 10px;font-size:17px;max-width:78ch}
+.pnote{border:2px solid var(--teal);background:var(--panel);border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:17px;min-height:48px}
+.pnote.bad{border-color:var(--claret)}
+.pnote .bad{color:var(--claret)}
+.fr{border:1px solid var(--line);border-radius:10px;background:var(--code);margin-bottom:8px;overflow:hidden}
+.fr h4{margin:0;padding:6px 10px;font-size:13px;background:var(--gut);color:var(--mute);font-weight:600}
+.vr{display:grid;grid-template-columns:minmax(4.5em,auto) minmax(0,1fr);gap:4px 10px;padding:6px 10px;align-items:center}
+.vr .nm{font-family:ui-monospace,Menlo,monospace;font-weight:600;font-size:14px}
+.vr .vv,.ob{font-family:ui-monospace,Menlo,monospace;font-size:14px;overflow-wrap:anywhere}
+.chgv{background:var(--amber);border-radius:6px;box-shadow:0 0 0 3px var(--amber)}
+.ref{display:inline-block;padding:1px 8px;border-radius:7px;background:var(--c);color:#fff;font-family:"Libre Franklin",system-ui,sans-serif;font-size:13px;font-weight:600;white-space:nowrap}
+.obj{border:1px solid var(--line);border-radius:10px;background:var(--code);margin-bottom:8px;padding:8px 10px}
+.obj .oh{margin-bottom:6px}
+.cells{display:flex;flex-wrap:wrap;gap:4px}
+.cells span{display:inline-flex;flex-direction:column;align-items:center;min-width:2.2em;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+.cells small{font-size:11px;color:var(--mute);font-family:"Libre Franklin",system-ui,sans-serif}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 8px}
+.bx{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}
+.bx span{display:inline-flex;flex-direction:column;align-items:center;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:13px;background:var(--panel)}
+.bx small{font-size:11px;color:var(--teal);font-weight:700}
+.pout pre{margin:4px 0 0;padding:10px;min-height:40px;background:var(--code);border:1px solid var(--line);border-radius:8px;overflow-x:auto;font-size:14px}
+.ped{width:100%;min-height:260px;padding:10px 12px;border:0;background:var(--code);font-family:ui-monospace,Menlo,monospace;font-size:16px;line-height:22px;white-space:pre;resize:vertical;tab-size:4}
+@media (max-width:900px){
+ .wrap{grid-template-columns:minmax(0,1fr)}
+ .menu{display:inline-block}
+ nav.side{position:fixed;z-index:30;top:0;left:0;bottom:0;width:min(320px,86vw);max-height:none;background:var(--bg);transform:translateX(-105%);transition:transform .2s;box-shadow:0 0 40px rgba(0,0,0,.25);padding-top:16px}
+ nav.side.open{transform:none}
+ .scrim{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.3)}
+}
+@media (max-width:600px){.top .name{font-size:16px}.clock b{font-size:18px}.edbox{height:62vh}}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="btn menu" id="menuBtn" aria-controls="side" aria-expanded="false">Exercises</button>
+  <div class="name" id="topName">Python debugging practice<small id="pyStat" class="pystat">Loading Python…</small></div>
+  <div class="clock" id="clock" title="Practice timer">
+    <b id="clockTime">25:00</b>
+    <button class="btn" id="clockGo">Start</button>
+    <button class="btn" id="clockReset" aria-label="Reset timer">Reset</button>
+  </div>
+  <button class="btn primary" id="runBtn" disabled>Run tests</button>
+</header>
+<div class="wrap">
+  <nav class="side" id="side" aria-label="Exercises"></nav>
+  <main id="main">
+    <section id="exView" hidden>
+      <h1 id="exTitle"></h1>
+      <p class="meta" id="exMeta"></p>
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="code" aria-selected="true">Code</button>
+        <button role="tab" data-tab="tests" aria-selected="false">Tests</button>
+        <button role="tab" data-tab="spec" aria-selected="false">Spec</button>
+        <button role="tab" data-tab="key" aria-selected="false">Answer key</button>
+      </div>
+      <div id="pane-code">
+        <div class="bar">
+          <button class="btn" id="indentBtn" aria-label="Indent">Indent →</button>
+          <button class="btn" id="dedentBtn" aria-label="Dedent">← Dedent</button>
+          <label>-k <input type="text" id="kFilter" placeholder="e.g. TopK" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+          <label><input type="checkbox" id="failFast"> stop at first failure</label>
+          <span class="sp"></span>
+          <button class="btn warn" id="resetBtn">Reset to buggy file</button>
+        </div>
+        <div class="edbox"><pre class="gutter" id="gutter" aria-hidden="true">1</pre><textarea class="ed" id="ed" wrap="off" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Code editor"></textarea></div>
+      </div>
+      <div id="pane-tests" hidden><pre class="ro" id="testsView"></pre></div>
+      <div id="pane-spec" hidden><div class="mdx" id="specView"></div></div>
+      <div id="pane-key" hidden></div>
+      <section id="results" aria-live="polite"></section>
+    </section>
+    <section id="quizView" hidden></section>
+    <section id="demoView" hidden></section>
+    <section id="patView" hidden></section>
+  </main>
+</div>
+<script>
+{
+// Python runs in the browser with Pyodide from the CDN. The Claude viewer blocks the CDN downloads Pyodide
+// needs (connect-src), so inside the viewer the page uses saved results instead, and says so.
+const PYO = window.PYODIDE_BASE || "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("fp1:" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("fp1:" + k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem("fp1:" + k); } catch (e) {} }
+};
+const PLAN = {};  // schedule chips are retired: the exam dates have passed
+let DATA = null, EX = {}, cur = null, tab = "code";
+
+/* ---------- tiny markdown ---------- */
+function inl(t) {
+  return esc(t).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2">$1</a>');
+}
+function cells(line) {
+  const out = []; let c = "", code = false;
+  for (const ch of line.trim().replace(/^\||\|$/g, "")) {
+    if (ch === "`") code = !code;
+    if (ch === "|" && !code) { out.push(c); c = ""; } else c += ch;
+  }
+  out.push(c); return out.map(x => x.trim());
+}
+function md(src) {
+  const L = src.replace(/\r/g, "").split("\n"); let h = "", i = 0;
+  while (i < L.length) {
+    const l = L[i];
+    if (/^```/.test(l)) { const b = []; i++; while (i < L.length && !/^```/.test(L[i])) b.push(L[i++]); i++; h += "<pre><code>" + esc(b.join("\n")) + "</code></pre>"; continue; }
+    const hm = l.match(/^(#{1,4})\s+(.*)/);
+    if (hm) { const n = Math.min(hm[1].length + 1, 4); h += `<h${n}>${inl(hm[2])}</h${n}>`; i++; continue; }
+    if (/^\s*\|/.test(l)) { const rows = []; while (i < L.length && /^\s*\|/.test(L[i])) rows.push(L[i++]);
+      const body = rows.filter((r, k) => !(k === 1 && /^[\s|:-]+$/.test(r)));
+      h += "<table>" + body.map((r, k) => "<tr>" + cells(r).map(c => k === 0 ? `<th>${inl(c)}</th>` : `<td>${inl(c)}</td>`).join("") + "</tr>").join("") + "</table>"; continue; }
+    if (/^\s*([-*]|\d+\.)\s+/.test(l)) { const ol = /^\s*\d+\./.test(l); const items = [];
+      while (i < L.length && (/^\s*([-*]|\d+\.)\s+/.test(L[i]) || (/^\s{2,}\S/.test(L[i]) && items.length))) {
+        if (/^\s*([-*]|\d+\.)\s+/.test(L[i])) items.push(L[i].replace(/^\s*([-*]|\d+\.)\s+/, "")); else items[items.length - 1] += " " + L[i].trim(); i++; }
+      h += (ol ? "<ol>" : "<ul>") + items.map(x => `<li>${inl(x)}</li>`).join("") + (ol ? "</ol>" : "</ul>"); continue; }
+    if (/^>\s?/.test(l)) { const b = []; while (i < L.length && /^>\s?/.test(L[i])) b.push(L[i++].replace(/^>\s?/, "")); h += `<blockquote>${inl(b.join(" "))}</blockquote>`; continue; }
+    if (/^---+\s*$/.test(l)) { h += "<hr>"; i++; continue; }
+    if (!l.trim()) { i++; continue; }
+    const p = []; while (i < L.length && L[i].trim() && !/^(```|#{1,4}\s|\s*\||\s*([-*]|\d+\.)\s|>)/.test(L[i])) p.push(L[i++]);
+    h += `<p>${inl(p.join(" "))}</p>`;
+  }
+  return h;
+}
+
+/* ---------- Python engine (worker first, main thread as fallback) ---------- */
+const WSRC = `let fn=null;self.onmessage=async e=>{const m=e.data;if(m.type==="init"){try{importScripts(m.base+"pyodide.js");const py=await loadPyodide({indexURL:m.base});py.runPython(m.harness);fn=py.globals.get("run_job");self.postMessage({type:"ready",v:py.version})}catch(err){self.postMessage({type:"fail",error:String(err&&err.message||err)})}}else if(m.type==="run"){let out;try{out=fn(m.job)}catch(err){out=JSON.stringify({fatal:String(err&&err.message||err),restart:true})}self.postMessage({type:"out",id:m.id,out})}};`;
+const eng = {w: null, ready: false, mode: "worker", fn: null, seq: 0, wait: new Map()};
+function pyStatus(t, err) { const s = $("#pyStat"); s.textContent = t; s.classList.toggle("err", !!err); $("#runBtn").disabled = !eng.ready; qButtons(); }
+function boot() {
+  eng.ready = false; pyStatus("Loading Python… (first time takes a minute)");
+  if (eng.mode === "main") return bootMain();
+  try {
+    const w = new Worker(URL.createObjectURL(new Blob([WSRC], {type: "text/javascript"})));
+    eng.w = w;
+    w.onmessage = e => {
+      const m = e.data;
+      if (m.type === "ready") { eng.ready = true; pyStatus("Python " + m.v + " ready"); }
+      else if (m.type === "fail") { w.terminate(); eng.mode = "main"; bootMain(); }
+      else if (m.type === "out") { const f = eng.wait.get(m.id); if (f) { eng.wait.delete(m.id); f(m.out); } }
+    };
+    w.onerror = e => { e.preventDefault(); if (!eng.ready) { w.terminate(); eng.mode = "main"; bootMain(); } };
+    w.postMessage({type: "init", base: PYO, harness: DATA.harness});
+    setTimeout(() => { if (!eng.ready && eng.w === w && eng.mode === "worker") { w.terminate(); eng.mode = "main"; bootMain(); } }, 150000);
+  } catch (err) { eng.mode = "main"; bootMain(); }
+}
+function bootMain() {
+  const s = document.createElement("script"); s.src = PYO + "pyodide.js";
+  s.onload = async () => {
+    try { const py = await loadPyodide({indexURL: PYO}); py.runPython(DATA.harness); eng.fn = py.globals.get("run_job"); eng.ready = true; pyStatus("Python " + py.version + " ready"); }
+    catch (err) { noPython(); }
+  };
+  s.onerror = () => noPython();
+  document.head.appendChild(s);
+}
+document.addEventListener("securitypolicyviolation", e => { if (/jsdelivr/.test(e.blockedURI || "")) eng.blocked = true; });
+const IN_VIEWER = () => eng.blocked || /claude/i.test(location.hostname);
+function noPython() {
+  eng.failed = true;
+  setTimeout(() => {  // the CSP violation event can arrive just after the failed download
+    pyStatus(IN_VIEWER() ? "Running code is off in the Claude app's viewer" : "Python could not load: check the connection, then reload", true);
+    $("#runBtn").title = "Running tests needs Python, which could not load here";
+    const box = $("#results"); if (box && box.querySelector(".empty, .noPy")) box.innerHTML = idleMsg();
+    if (!$("#pyBanner")) $(".tabs").insertAdjacentHTML("beforebegin", `<div class="note" id="pyBanner">${noPyText()}</div>`);
+    if (cur === "patterns") drawPat();
+  }, 600);
+}
+function noPyText() {
+  return IN_VIEWER()
+    ? `<b>Run tests is off here.</b> The Claude app's viewer blocks the download that Python needs, so code can't run on this page. Open <a href="https://parisarostaami.github.io/python-practice/">parisarostaami.github.io/python-practice</a> in Safari to run tests, or run them on your PC with <code>python -m unittest -v</code>.`
+    : `<b>Python could not load.</b> Check the internet connection and reload the page. The demo, the bug patterns, the quiz and the answer keys still work.`;
+}
+function py(job) {
+  return new Promise(res => {
+    const done = out => { let r; try { r = JSON.parse(out); } catch (e) { r = {fatal: String(out)}; } if (r.restart) { eng.mode === "worker" ? (eng.w.terminate(), boot()) : null; } res(r); };
+    if (eng.mode === "worker") {
+      const id = ++eng.seq;
+      const t = setTimeout(() => { eng.wait.delete(id); eng.w.terminate(); boot(); res({fatal: "Python was stopped after 60 seconds: something in the code never finishes (an infinite loop or endless recursion). Python is restarting; fix the loop and run again."}); }, 60000);
+      eng.wait.set(id, out => { clearTimeout(t); done(out); });
+      eng.w.postMessage({type: "run", id, job: JSON.stringify(job)});
+    } else setTimeout(() => { try { done(eng.fn(JSON.stringify(job))); } catch (err) { res({fatal: String(err && err.message || err)}); } }, 20);
+  });
+}
+
+/* ---------- sidebar ---------- */
+function scoreTxt(id) { const s = store.get("score:" + id); if (!s) return ""; return `<span class="sc${s.best[0] === s.best[1] ? " full" : ""}">${s.best[0]}/${s.best[1]}</span>`; }
+function renderSide() {
+  const item = (id, title, sub, plan) => `<a href="#${id.replace(/_/g, "-")}" data-id="${id}"${cur === id ? ' aria-current="page"' : ""}><span class="t">${esc(title)}<small>${esc(sub)}</small></span>${plan && PLAN[plan] ? `<span class="chip">${PLAN[plan]}</span>` : ""}${id === "quiz" ? quizScore() : LEARN.has(id) ? "" : scoreTxt(id)}</a>`;
+  const ex = DATA.exercises, d = ex.filter(e => e.group !== "kit"), k = ex.filter(e => e.group === "kit");
+  $("#side").innerHTML =
+    `<h3>Learn by watching</h3>` + item("demo", "Watch me debug Ex 1", "18 steps, 5 bugs, one method") +
+    item("patterns", "Bug patterns, step by step", "13 small programs, line by line") +
+    `<h3>Start here</h3>` + item("quiz", "Predict the output", "35 short questions", "tonight") +
+    `<h3>Drills · 75 bugs, easy to hard</h3>` + d.map(e => item(e.id, e.title, `${e.nbugs} bugs · ${e.total} tests · ${e.minutes} min`, e.plan)).join("") +
+    `<h3>Practice kit · 37 bugs</h3>` + k.map(e => item(e.id, e.title, `${e.nbugs} bugs · ${e.total} tests · ${e.minutes} min`, e.plan)).join("") +
+    `<details class="tips"><summary>How this page works</summary><ul>
+      <li>Your edits save on this iPad automatically. <b>Reset to buggy file</b> gives you a fresh copy.</li>
+      <li>Turn off Smart Punctuation so quotes stay straight: Settings → General → Keyboard. The page also fixes curly quotes for you.</li>
+      <li>With a keyboard: Tab indents, Shift+Tab dedents, ⌘+Enter runs the tests.</li>
+      <li>The <b>-k</b> box works like <code>python -m unittest -k</code>: it runs only tests whose name contains that text (case-sensitive).</li>
+      <li>Tap a test to see its traceback; tap a <b>line</b> link to jump to that line.</li>
+      <li><code>print()</code> works for debugging; its output appears in the full output. <code>breakpoint()</code> does not work here.</li>
+      <li>Practise like a timed test: no AI, no searching, and the answer key only after the timer.</li></ul></details>`;
+}
+
+/* ---------- editor ---------- */
+const ed = $("#ed"), gut = $("#gutter");
+let lastSel = [0, 0], saveT = null;
+const SQ = "‘’‚‛′", DQ = "“”„‟″";
+function fixPunct() {
+  const v = ed.value; if (!/[‘’‚‛′“”„‟″ —–]/.test(v)) return;
+  let s = ed.selectionStart, e = ed.selectionEnd, nv = "", ns = s, ne = e;
+  for (let i = 0; i < v.length; i++) {
+    const c = v[i]; let r = SQ.includes(c) ? "'" : DQ.includes(c) ? '"' : c === " " ? " " : c === "—" ? "--" : c === "–" ? "-" : c;
+    if (r.length > 1) { if (i < s) ns++; if (i < e) ne++; }
+    nv += r;
+  }
+  ed.value = nv; ed.setSelectionRange(ns, ne);
+}
+function renumber() { const n = ed.value.split("\n").length; if (gut._n !== n) { gut._n = n; let s = ""; for (let i = 1; i <= n; i++) s += i + "\n"; gut.textContent = s; } gut.scrollTop = ed.scrollTop; }
+function saveSoon() { clearTimeout(saveT); const id = cur, v = ed.value; saveT = setTimeout(() => store.set("code:" + id, v), 300); }
+ed.addEventListener("input", () => { fixPunct(); renumber(); saveSoon(); });
+ed.addEventListener("scroll", () => { gut.scrollTop = ed.scrollTop; });
+["keyup", "mouseup", "select", "blur", "touchend"].forEach(t => ed.addEventListener(t, () => { lastSel = [ed.selectionStart, ed.selectionEnd]; }));
+function insert(text) {
+  ed.focus();
+  let ok = false; try { ok = document.execCommand("insertText", false, text); } catch (e) {}
+  if (!ok) { ed.setRangeText(text, ed.selectionStart, ed.selectionEnd, "end"); ed.dispatchEvent(new Event("input")); }
+}
+function shiftLines(dir) {
+  ed.focus(); ed.setSelectionRange(lastSel[0], lastSel[1]);
+  const v = ed.value, s = ed.selectionStart, e = ed.selectionEnd;
+  if (dir > 0 && s === e) { insert("    "); lastSel = [ed.selectionStart, ed.selectionEnd]; return; }
+  const a = v.lastIndexOf("\n", s - 1) + 1, bEnd = v.indexOf("\n", e - (e > s && v[e - 1] === "\n" ? 1 : 0)), b = bEnd < 0 ? v.length : bEnd;
+  const block = v.slice(a, b), out = block.split("\n").map(l => dir > 0 ? "    " + l : l.replace(/^ {1,4}/, "")).join("\n");
+  if (out === block) return;
+  ed.setSelectionRange(a, b); insert(out); ed.setSelectionRange(a, a + out.length); lastSel = [a, a + out.length];
+}
+ed.addEventListener("keydown", e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); runTests(); return; }
+  if (e.key === "Tab") { e.preventDefault(); lastSel = [ed.selectionStart, ed.selectionEnd]; shiftLines(e.shiftKey ? -1 : 1); return; }
+  if (e.key === "Enter" && !e.isComposing && !e.shiftKey && !e.altKey) {
+    const v = ed.value, p = ed.selectionStart, line = v.slice(v.lastIndexOf("\n", p - 1) + 1, p);
+    let ind = line.match(/^ */)[0]; if (/:\s*(#.*)?$/.test(line)) ind += "    ";
+    e.preventDefault(); insert("\n" + ind);
+  }
+});
+for (const [id, dir] of [["#indentBtn", 1], ["#dedentBtn", -1]]) {
+  const b = $(id); b.addEventListener("pointerdown", e => e.preventDefault()); b.addEventListener("mousedown", e => e.preventDefault());
+  b.addEventListener("click", () => shiftLines(dir));
+}
+function goLine(n) {
+  setTab("code");
+  const L = ed.value.split("\n"); n = Math.max(1, Math.min(n, L.length));
+  let a = 0; for (let i = 0; i < n - 1; i++) a += L[i].length + 1;
+  ed.focus({preventScroll: true}); ed.setSelectionRange(a, a + L[n - 1].length); lastSel = [a, a + L[n - 1].length];
+  ed.scrollTop = Math.max(0, (n - 6) * 22); gut.scrollTop = ed.scrollTop;
+  $(".edbox").scrollIntoView({block: "nearest"});
+}
+function showTestLine(n) {
+  setTab("tests"); const el = $("#tl" + n);
+  if (el) { document.querySelectorAll("#testsView .hl").forEach(x => x.classList.remove("hl")); el.classList.add("hl"); el.scrollIntoView({block: "center"}); }
+}
+let resetArmed = null;
+$("#resetBtn").addEventListener("click", () => {
+  const b = $("#resetBtn");
+  if (!resetArmed) { b.textContent = "Tap again to erase your edits"; resetArmed = setTimeout(() => { resetArmed = null; b.textContent = "Reset to buggy file"; }, 4000); return; }
+  clearTimeout(resetArmed); resetArmed = null; b.textContent = "Reset to buggy file";
+  store.del("code:" + cur); ed.value = EX[cur].code; gut._n = 0; renumber(); ed.scrollTop = 0; $("#results").innerHTML = idleMsg();
+});
+
+/* ---------- timer (one per exercise, keeps running if you switch) ---------- */
+const mins = id => EX[id] ? EX[id].minutes : 25;
+function tGet(id) { return store.get("timer:" + id, {left: mins(id) * 60000, since: null}); }
+function tLeft(t) { return t.since ? t.left - (Date.now() - t.since) : t.left; }
+function fmt(ms) { const neg = ms < 0, s = neg ? Math.floor(-ms / 1000) : Math.ceil(ms / 1000); return (neg ? "+" : "") + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+function tDraw() {
+  if (!cur || LEARN.has(cur)) { $("#clock").hidden = true; return; }
+  $("#clock").hidden = false; const t = tGet(cur), left = tLeft(t);
+  $("#clockTime").textContent = fmt(left); $("#clock").classList.toggle("over", left < 0);
+  $("#clockGo").textContent = t.since ? "Pause" : (left === mins(cur) * 60000 ? "Start" : "Resume");
+  if (left < 0 && t.since && cur !== "quiz" && !store.get("tu:" + cur)) { const s = store.get("score:" + cur); store.set("tu:" + cur, s ? s.last : null); drawMeta(); }
+}
+$("#clockGo").addEventListener("click", () => { const t = tGet(cur); if (t.since) { t.left = tLeft(t); t.since = null; } else t.since = Date.now(); store.set("timer:" + cur, t); tDraw(); });
+$("#clockReset").addEventListener("click", () => { store.del("timer:" + cur); store.del("tu:" + cur); tDraw(); drawMeta(); });
+setInterval(tDraw, 500);
+
+/* ---------- views ---------- */
+function setTab(t) {
+  tab = t;
+  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
+  for (const p of ["code", "tests", "spec", "key"]) $("#pane-" + p).hidden = p !== t;
+  if (t === "key") drawKey();
+  if (t === "code") renumber();
+}
+document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
+function idleMsg() {
+  if (!eng.failed) return `<p class="empty">Tap <b>Run tests</b> to see which tests pass. Start the timer first, like a real timed test.</p>`;
+  return `<div class="note noPy">${noPyText()}</div>`;
+}
+function drawMeta() {
+  if (!EX[cur]) return; const ex = EX[cur], tu = store.get("tu:" + cur);
+  $("#exMeta").innerHTML = `${esc(ex.topic[0].toUpperCase() + ex.topic.slice(1))} · <b>${ex.nbugs} bugs</b> · ${ex.total} tests · ${ex.minutes} minutes · you edit <code>${esc(ex.module)}</code>` + (tu ? ` · <b>score when time ran out: ${tu[0]}/${tu[1]}</b>` : "");
+}
+function open(id) {
+  if (!EX[id] && id !== "quiz" && !LEARN.has(id)) id = "d1_warmup";
+  if (cur && EX[cur]) store.set("code:" + cur, ed.value);
+  cur = id; store.set("last", id); renderSide(); closeSide(); stopPlay();
+  $("#exView").hidden = !EX[id]; $("#quizView").hidden = id !== "quiz";
+  $("#demoView").hidden = id !== "demo"; $("#patView").hidden = id !== "patterns";
+  $("#runBtn").hidden = !EX[id];
+  $("#topName").firstChild.textContent = EX[id] ? EX[id].title : {quiz: "Predict the output", demo: "Watch me debug Ex 1", patterns: "Bug patterns, step by step"}[id];
+  if (id === "quiz") { drawQuiz(); tDraw(); window.scrollTo(0, 0); return; }
+  if (id === "demo") { drawDemo(); tDraw(); window.scrollTo(0, 0); return; }
+  if (id === "patterns") { drawPat(); loadTrace(); tDraw(); window.scrollTo(0, 0); return; }
+  const ex = EX[id];
+  $("#exTitle").textContent = ex.title; drawMeta();
+  ed.value = store.get("code:" + id, ex.code); gut._n = 0; renumber(); ed.scrollTop = 0; lastSel = [0, 0];
+  $("#testsView").innerHTML = ex.tests.split("\n").map((l, i) => `<span id="tl${i + 1}"><span class="ln">${i + 1}</span>${esc(l)}\n</span>`).join("");
+  $("#specView").innerHTML = md(ex.spec);
+  $("#kFilter").value = ""; $("#failFast").checked = false;
+  $("#results").innerHTML = idleMsg(); setTab("code"); tDraw(); window.scrollTo(0, 0);
+}
+function route() { const h = location.hash.slice(1).replace(/-/g, "_"); open(h || store.get("last", "d1_warmup")); }
+window.addEventListener("hashchange", route);
+
+/* ---------- running tests ---------- */
+function linkify(tbEsc, ex) {
+  return tbEsc.replace(/File &quot;([\w.]+)&quot;, line (\d+)/g, (m, f, n) =>
+    f === ex.module ? `File &quot;${f}&quot;, <a href="#" data-go="${n}">line ${n}</a>` :
+    f === ex.test ? `File &quot;${f}&quot;, <a href="#" data-test="${n}">line ${n}</a>` : m);
+}
+function preview(tb) {
+  const L = tb.trim().split("\n"); let k = L.findIndex(l => /^[\w.]*(Error|Exception|Exit|Interrupt)\b/.test(l));
+  if (k < 0) k = Math.max(0, L.length - 3);
+  if (/^(SyntaxError|IndentationError|TabError)\b/.test(L[k])) { let j = k; while (j > 0 && !/^\s*File "/.test(L[j])) j--; return L.slice(j, k + 1).join("\n"); }
+  return L.slice(k, k + 6).join("\n");
+}
+async function runTests() {
+  if (!eng.ready || !EX[cur]) return;
+  const ex = EX[cur], btn = $("#runBtn"); fixPunct(); store.set("code:" + cur, ed.value);
+  btn.disabled = true; btn.textContent = "Running…";
+  const r = await py({kind: "tests", id: ex.id, total: ex.total, test: ex.test, limit: 5,
+    files: {[ex.module]: ed.value, [ex.test]: ex.tests}, pattern: $("#kFilter").value, failfast: $("#failFast").checked});
+  btn.textContent = "Run tests"; btn.disabled = !eng.ready;
+  drawResults(r, ex);
+}
+$("#runBtn").addEventListener("click", runTests);
+function drawResults(r, ex) {
+  const box = $("#results");
+  if (r.fatal) { box.innerHTML = `<div class="note">${esc(r.fatal)}</div>`; return; }
+  if (r.import_error) {
+    box.innerHTML = `<div class="sum"><b>0 / ${ex.total}</b><span>No tests ran: the file could not be imported. Fix this first (usually a syntax or indentation error).</span></div><div class="meter"><i></i></div>
+      <div class="note">${linkify(esc(preview(r.import_error)), ex)}</div><details class="rawout" open><summary>Full traceback</summary><pre>${linkify(esc(r.import_error), ex)}</pre></details>`;
+    record(ex, 0, ex.total, true); return;
+  }
+  const filtered = $("#kFilter").value.trim() || $("#failFast").checked;
+  const bad = r.rows.filter(x => x.status !== "ok"), good = r.rows.filter(x => x.status === "ok");
+  const pct = r.run ? Math.round(100 * r.passed / r.run) : 0;
+  box.innerHTML = `<div class="sum"><b>${r.passed} / ${r.run}</b><span>passing${filtered ? ` (only ${r.run} of ${ex.total} tests ran because of -k or stop-at-first-failure)` : ""} · ${r.failures} failing · ${r.errors} ${r.errors === 1 ? "error" : "errors"} · ${r.seconds} s</span></div>
+    <div class="meter"><i style="width:0"></i></div>
+    ${r.run === 0 ? `<p class="empty">No test matched “${esc($("#kFilter").value)}”. -k is case-sensitive: try the class name, for example <code>TopK</code>.</p>` : ""}
+    ${bad.length ? `<div class="rows">${bad.map(x => { const [cls, fn] = x.id.split(".").slice(-2);
+      return `<details class="row"><summary><span class="tag ${x.status}">${x.status}</span><span class="nm">${esc(cls)}.${esc(fn)}</span><span class="msg">${esc(preview(x.tb))}</span></summary><pre>${linkify(esc(x.tb), ex)}</pre></details>`; }).join("")}</div>`
+      : r.run ? `<p class="empty" style="border-color:var(--teal);color:var(--teal)"><b>Every test passes.</b> Stop the timer, write down your time, then open the Answer key to see the patterns.</p>` : ""}
+    ${good.length ? `<details class="okrows"><summary>${good.length} passing tests</summary><ul>${good.map(x => `<li>${esc(x.id.split(".").slice(-2).join("."))}</li>`).join("")}</ul></details>` : ""}
+    <details class="rawout"><summary>Full output (what <code>python -m unittest -v</code> prints)</summary><pre>${linkify(esc(r.output), ex)}</pre></details>`;
+  requestAnimationFrame(() => { const m = $("#results .meter i"); if (m) m.style.width = pct + "%"; });
+  if (!filtered) record(ex, r.passed, r.run);
+}
+function record(ex, p, t) { const s = store.get("score:" + ex.id, {best: [0, t]}); s.last = [p, t]; if (p >= s.best[0]) s.best = [p, t]; store.set("score:" + ex.id, s); renderSide(); }
+document.addEventListener("click", e => {
+  const a = e.target.closest("a[data-go],a[data-test]"); if (!a) return; e.preventDefault();
+  a.dataset.go ? goLine(+a.dataset.go) : showTestLine(+a.dataset.test);
+});
+
+/* ---------- answer key ---------- */
+function lineDiff(A, B) {
+  const n = A.length, m = B.length, dp = Array.from({length: n + 1}, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = A[i] === B[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  const out = []; let i = 0, j = 0;
+  while (i < n || j < m) {
+    if (i < n && j < m && A[i] === B[j]) { out.push([" ", A[i], i + 1]); i++; j++; }
+    else if (j < m && (i === n || dp[i][j + 1] >= dp[i + 1][j])) { out.push(["+", B[j], j + 1]); j++; }
+    else { out.push(["-", A[i], i + 1]); i++; }
+  }
+  const keep = out.map((x, k) => out.slice(Math.max(0, k - 2), k + 3).some(y => y[0] !== " "));
+  let h = "", gap = false;
+  out.forEach((x, k) => { if (!keep[k]) { if (!gap) h += `<div class="gap">  ⋯</div>`; gap = true; return; } gap = false;
+    h += `<div class="${x[0] === "-" ? "a" : x[0] === "+" ? "b" : ""}">${x[0] === "-" ? "yours " : x[0] === "+" ? "fixed " : "      "}${esc(x[1])}</div>`; });
+  return out.some(x => x[0] !== " ") ? h : "";
+}
+function drawKey() {
+  const ex = EX[cur], box = $("#pane-key");
+  if (!store.get("key:" + cur)) {
+    box.innerHTML = `<div class="lock"><p><b>Open this only after your timer ends.</b> Reading the answers early turns practice into reading, and reading doesn't build the skill the test measures.</p><button class="btn" id="keyAsk">Show the answer key</button></div>`;
+    $("#keyAsk").addEventListener("click", () => { $("#keyAsk").outerHTML = `<p>Sure? Your attempt is finished?</p><button class="btn primary" id="keyYes">Yes, show it</button> <button class="btn" id="keyNo">Not yet</button>`;
+      $("#keyYes").addEventListener("click", () => { store.set("key:" + cur, 1); drawKey(); }); $("#keyNo").addEventListener("click", () => setTab("code")); });
+    return;
+  }
+  const d = lineDiff(ed.value.split("\n"), ex.solution.split("\n"));
+  box.innerHTML = `<div class="mdx">${md(ex.bugs)}</div>
+    <h3>Your code compared with the fixed file</h3>${d ? `<pre class="diff">${d}</pre>` : `<p class="empty">Your file is identical to the fixed file.</p>`}
+    <details class="rawout"><summary>The whole fixed file</summary><pre>${esc(ex.solution)}</pre></details>
+    <p><button class="btn" id="keyHide">Hide the answer key again</button></p>`;
+  $("#keyHide").addEventListener("click", () => { store.del("key:" + cur); setTab("code"); });
+}
+
+/* ---------- quiz ---------- */
+let Q = null;
+function parseQuiz() {
+  const qs = [], ans = {}; let sec = "";
+  const re = /^## (.+)$|\*\*Q(\d+)\.\*\*([^\n]*)\n```python\n([\s\S]*?)```/gm; let m;
+  while ((m = re.exec(DATA.quiz.md))) { if (m[1]) sec = m[1]; else qs.push({n: m[2], note: m[3].trim(), code: m[4], sec}); }
+  for (const a of DATA.quiz.answers.matchAll(/\*\*Q(\d+)\.\*\*[^\n]*\n```\n([\s\S]*?)```/g)) ans[a[1]] = a[2];
+  const intro = DATA.quiz.md.split(/\n## /)[0].replace(/^# .*\n/, "");
+  return {qs, ans, intro};
+}
+const norm = s => s.replace(/\s+/g, " ").trim();
+function quizScore() { const r = store.get("quizres", {}); const n = Object.keys(r).length; if (!n) return ""; const y = Object.values(r).filter(Boolean).length; return `<span class="sc${y === 35 ? " full" : ""}">${y}/${n}</span>`; }
+function qButtons() { document.querySelectorAll(".q").forEach(q => { const b = q.querySelector(".qrun"); if (b) b.disabled = !q.querySelector("textarea").value.trim(); }); }
+function drawQuiz() {
+  Q = Q || parseQuiz(); const res = store.get("quizres", {}); let sec = "";
+  const y = Object.values(res).filter(Boolean).length, n = Object.keys(res).length;
+  $("#quizView").innerHTML = `<h1>Predict the output</h1><div class="qhead"><p class="meta" style="margin:0">Write what each snippet prints (or which exception it raises), then tap <b>Check</b>. You see <b>Right</b> or <b>Not quite</b>, and under it what Python really prints (recorded by running each snippet). <b id="qScore">${n ? `Score: ${y} of ${n} right.` : ""}</b></p><button class="btn" id="qClear">Clear my answers</button></div>` +
+    Q.qs.map(q => { const head = q.sec !== sec ? `<h2 style="font-size:22px;margin:22px 0 10px">${esc(sec = q.sec)}</h2>` : "";
+      return head + `<div class="q" data-n="${q.n}"><h3>Q${q.n} ${esc(q.note)}</h3><pre>${esc(q.code)}</pre>
+        <textarea placeholder="Your prediction: exact output" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">${esc(store.get("qp:" + q.n, ""))}</textarea>
+        <div class="act"><button class="btn primary qrun">Check</button><span class="qv"></span></div><div class="res"></div></div>`; }).join("");
+  $("#qClear").addEventListener("click", e => { if (e.target.dataset.armed) { Q.qs.forEach(q => store.del("qp:" + q.n)); store.del("quizres"); drawQuiz(); renderSide(); } else { e.target.dataset.armed = 1; e.target.textContent = "Tap again to clear"; } });
+  document.querySelectorAll(".q").forEach(el => {
+    const n = el.dataset.n, ta = el.querySelector("textarea"), b = el.querySelector(".qrun");
+    ta.addEventListener("input", () => { ta.value = ta.value.replace(/[‘’]/g, "'").replace(/[“”]/g, '"'); store.set("qp:" + n, ta.value); qButtons(); });
+    b.addEventListener("click", async () => {
+      b.disabled = true; const q = Q.qs.find(x => x.n === n);
+      const out = DATA.quiz.outputs[n] != null ? DATA.quiz.outputs[n] : "";
+      const o = norm(out), p = norm(ta.value), exc = o.match(/^([A-Za-z_]\w*(Error|Exception|Exit|Interrupt))\b/);
+      const right = o === p || !!(exc && p === exc[1]);
+      const all = store.get("quizres", {}); all[n] = !!right; store.set("quizres", all);
+      el.querySelector(".qv").innerHTML = `<span class="verdict ${right ? "y" : "n"}">${right ? "Right" : "Not quite"}</span>`;
+      el.querySelector(".res").innerHTML = `<span class="meta">Python printed:</span><pre>${esc(out || "(nothing)")}</pre>`;
+      const v = Object.values(all); $("#qScore").textContent = `Score: ${v.filter(Boolean).length} of ${v.length} right.`;
+      renderSide(); qButtons();
+    });
+  });
+  qButtons();
+}
+
+
+/* ---------- learn by watching: guided demo ---------- */
+const LEARN = new Set(["demo", "patterns"]);
+const STAGES = [["run", "Run the tests"], ["read", "Read one failure"], ["find", "Find the line"], ["fix", "Fix one thing"]];
+let dI = 0;
+function loopStrip(on) {
+  return `<ol class="loop" aria-label="The debugging loop">` + STAGES.map(([k, t], i) =>
+    (i ? `<li class="ar" aria-hidden="true">→</li>` : "") + `<li class="${k === on ? "on" : ""}"${k === on ? ' aria-current="step"' : ""}><b>${i + 1}</b>${t}</li>`).join("") +
+    `<li class="again">↺ then run again</li></ol>`;
+}
+function codeLines(code, o) {
+  const hl = new Set(o.hl || []), chg = new Set(o.changed || []), rem = o.removed || {};
+  return code.replace(/\n$/, "").split("\n").map((l, i) => {
+    const n = i + 1, cls = o.cls ? o.cls(n) : hl.has(n) ? "hl" : chg.has(n) ? "chg" : "";
+    return (rem[n] != null ? `<div class="del"><span class="n">−</span>${o.mark ? '<span class="m"></span>' : ""}<span>${esc(rem[n])}</span></div>` : "") +
+      `<div class="${cls}"><span class="n">${n}</span>${o.mark ? `<span class="m">${o.mark(n)}</span>` : ""}<span>${esc(l) || " "}</span></div>`;
+  }).join("");
+}
+function scrollToMark(box) {
+  const el = box.querySelector(".hl,.chg,.del,.cur,.err"); if (!el) return;
+  box.scrollTop = Math.max(0, el.offsetTop - box.clientHeight / 3);
+}
+function markTb(tb) {
+  return esc(tb).split("\n").map(l => /^(AssertionError|\w+Error)\b/.test(l) ? `<mark>${l}</mark>` : l).join("\n");
+}
+function drawDemo() {
+  const D = DATA.learn.demo, S = D.steps; dI = Math.max(0, Math.min(dI, S.length - 1)); store.set("demoStep", dI);
+  const s = S[dI], code = D.codes[s.code], fixedN = Math.max(0, ...S.slice(0, dI + 1).map(x => x.fixed || 0));
+  const sc = s.score != null ? D.scores[s.score] : null, delta = s.stage === "fix" ? D.scores[s.score][0] - D.scores[s.score - 1][0] : 0;
+  let right = "";
+  if (sc) right += `<div class="card"><h3>Test results</h3><div class="big">${sc[0]} / ${sc[1]}${delta ? `<span class="delta">+${delta}</span>` : ""}</div>
+    <div style="color:var(--mute);margin:4px 0 8px">tests passing</div><div class="meter" style="margin:0"><i style="width:${Math.round(100 * sc[0] / sc[1])}%"></i></div></div>`;
+  if (s.failing) {
+    const g = {}; s.failing.forEach(n => { const [c, t] = n.split("."); (g[c] = g[c] || []).push(t); });
+    right += `<div class="card"><h3>The ${s.failing.length} failing tests, grouped</h3><div class="grp">` +
+      Object.entries(g).map(([c, ts]) => `<div><b>${ts.length}</b><span>${esc(c)}</span><small>${ts.map(esc).join(", ")}</small></div>`).join("") + `</div></div>`;
+  }
+  if (s.fail) {
+    const f = s.fail;
+    right += `<div class="card"><h3><span class="tag FAIL">FAIL</span> ${esc(f.test)}</h3><div class="fg">
+      <div><small>The test called</small><code>${esc(f.call)}</code></div>
+      <div class="exp"><small>It expected</small><code>${esc(f.expected)}</code></div>
+      <div class="got"><small>Your code returned</small><code>${esc(f.got)}</code></div></div>
+      <small style="color:var(--mute)">The real message, as unittest prints it:</small><pre>${markTb(f.tb)}</pre></div>`;
+  }
+  if (s.recap) right += `<div class="card"><h3>What we fixed</h3><table class="mdx" style="border:0;padding:0"><tbody>` +
+    s.recap.map(r => `<tr><td><code>${esc(r[0])}</code></td><td>${esc(r[2])}</td></tr>`).join("") + `</tbody></table>
+    <p style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0"><a class="btn primary" style="display:inline-flex;align-items:center;text-decoration:none" href="#d1-warmup">Try Level 1 now</a>
+    <a class="btn" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" href="#patterns">See each pattern run</a></p></div>`;
+  if (!s.stage) right += `<div class="card"><h3>How to read the code panel</h3><div class="legend" style="margin:0;display:grid;gap:8px">
+    <span><i style="background:var(--amber)"></i>where I'm looking</span><span><i style="background:var(--tealbg)"></i>the line I changed</span>
+    <span><i style="background:var(--claretbg)"></i>the old line, crossed out</span></div></div>`;
+  $("#demoView").innerHTML = `<h1>Watch me debug Ex 1, step by step</h1>${loopStrip(s.stage)}
+    <div class="say"><div class="k"><span>Step ${dI + 1} of ${S.length}</span><span class="dots" aria-label="${fixedN} of 5 bugs fixed">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= fixedN ? "f" : ""}"></i>`).join("")}</span><span>${fixedN} of 5 bugs fixed</span></div>
+      <h2>${esc(s.title)}</h2><p>${inl(s.say)}</p></div>
+    <div class="nav"><button class="btn" id="dBack"${dI ? "" : " disabled"}>← Back</button><div class="prog"><i style="width:${Math.round(100 * (dI + 1) / S.length)}%"></i></div>
+      ${dI < S.length - 1 ? `<button class="btn primary" id="dNext">Next →</button>` : `<button class="btn" id="dAgain">Start over</button>`}</div>
+    <div class="dgrid${s.fail || s.failing || s.recap ? " rf" : ""}"><div class="cbox"><div class="hd"><span>${esc(D.module)}</span><span>${s.stage === "fix" ? "after the fix" : "as it is now"}</span></div>
+      <div class="cview" id="dCode">${codeLines(code, s)}</div></div><div>${right}</div></div>`;
+  $("#dBack").addEventListener("click", () => { dI--; drawDemo(); });
+  if ($("#dNext")) $("#dNext").addEventListener("click", () => { dI++; drawDemo(); });
+  if ($("#dAgain")) $("#dAgain").addEventListener("click", () => { dI = 0; drawDemo(); });
+  scrollToMark($("#dCode"));
+}
+
+/* ---------- learn by watching: patterns stepped line by line ---------- */
+const SHORT = {thrown: "Result thrown away", offbyone: "Off by one", flush: "Last group lost", accumulate: "= vs +=",
+  alias: "Two names, one list", classattr: "Shared class dict", truthy: "0 counts as False", none: ".sort() gives None",
+  tiebreak: "Tie-break flipped", bytes: "Chars vs bytes", utf8hand: "UTF-8 by hand", exc: "Wrong exception", dictloop: "Dict changed in a loop"};
+const COL = ["#0d7680", "#990f3d", "#5b4fc4", "#a35200", "#2e7031", "#9c2f7a", "#1f5fa8", "#6d6a00"];
+let pId = "thrown", pVer = "buggy", pStep = 0, pRes = null, pCustom = null, pEdit = false, pPlay = null, pWait = null;
+const pCache = {};
+const PAT = () => DATA.learn.patterns.find(p => p.id === pId) || DATA.learn.patterns[0];
+function stopPlay() { if (pPlay) { clearInterval(pPlay); pPlay = null; } }
+async function loadTrace() {
+  if (pCustom == null && PAT().trace) { pRes = PAT().trace[pVer]; pStep = 0; drawPat(); return; }
+  const p = PAT(), code = pCustom != null ? pCustom : p[pVer], key = (pCustom != null ? "mine:" : p.id + ":" + pVer + ":") + code;
+  if (!pCache[key]) {
+    if (!eng.ready) { pRes = null; drawPat(); clearTimeout(pWait); pWait = setTimeout(() => { if (cur === "patterns") loadTrace(); }, 1000); return; }
+    pCache[key] = await py({kind: "trace", code, hex: !!p.hex});
+  }
+  if (cur !== "patterns") return;
+  pRes = pCache[key]; pStep = 0; drawPat();
+}
+function refChip(n, heap) { const o = heap[n]; return `<span class="ref" style="--c:${COL[(n - 1) % COL.length]}">#${n}${o ? " " + esc(o.t.split(" ")[0] === "class" ? "class" : o.t) : ""}</span>`; }
+function valH(v, heap) {
+  if (!v) return "";
+  if (v.ref != null) return refChip(v.ref, heap);
+  let h = esc(v.v);
+  if (v.chars) h += `<span class="bx">${v.chars.map(([c, b]) => `<span>${esc(c)}<small>${esc(b)}</small></span>`).join("")}</span>`;
+  if (v.bytes) h += `<span class="bx">${v.bytes.map(b => `<span><small>${b}</small></span>`).join("")}</span>`;
+  return h;
+}
+function objH(n, o, heap, changed) {
+  let body;
+  if (!o) body = "…";
+  else if (o.items) body = `<div class="cells">${o.items.length ? o.items.map((x, i) => `<span>${o.t === "set" ? "" : `<small>${i}</small>`}${valH(x, heap)}</span>`).join("") : "<em>empty</em>"}${o.more ? `<span>+${o.more}</span>` : ""}</div>`;
+  else if (o.pairs) body = o.pairs.length ? `<div class="kv">${o.pairs.map(([k, v]) => `<span>${valH(k, heap)}${o.t === "dict" ? ":" : " ="}</span><span>${valH(v, heap)}</span>`).join("")}</div>`
+    : `<em style="color:var(--mute)">${o.t === "dict" ? "empty dict {}" : "no attributes of its own"}</em>`;
+  else body = esc(o.repr || "");
+  return `<div class="obj${changed ? " chgv" : ""}"><div class="oh">${refChip(n, heap)} ${o && o.t.startsWith("class") ? esc(o.t) : ""}</div><div class="ob">${body}</div></div>`;
+}
+function stateH(s, prev) {
+  const ser = (v, heap) => v.ref != null ? "r" + v.ref : v.v;
+  const pv = {}; if (prev) prev.frames.forEach(f => f.vars.forEach(([k, v]) => pv[f.name + "/" + k] = ser(v, prev.heap)));
+  const frames = s.frames.map(f => `<div class="fr"><h4>${esc(f.name)}</h4>${f.vars.length ? f.vars.map(([k, v]) => {
+      const ch = prev && pv[f.name + "/" + k] !== ser(v, s.heap);
+      return `<div class="vr"><span class="nm">${esc(k)}</span><span class="vv${ch ? " chgv" : ""}">${valH(v, s.heap)}</span></div>`; }).join("")
+    : `<div class="vr" style="color:var(--mute)">no variables yet</div>`}</div>`).join("");
+  const keys = Object.keys(s.heap).map(Number).sort((a, b) => a - b);
+  const objs = keys.map(n => objH(n, s.heap[n], s.heap, prev && prev.heap[n] && JSON.stringify(prev.heap[n]) !== JSON.stringify(s.heap[n]))).join("");
+  return `<h3 style="margin:0 0 6px;font-size:15px">Variables</h3>${frames}` + (objs ? `<h3 style="margin:12px 0 6px;font-size:15px">Objects</h3>${objs}` : "");
+}
+function drawPat() {
+  const box = $("#patView"), p = PAT(), notes = pCustom != null ? {} : (p.notes[pVer] || {});
+  const R = pRes, S = R ? R.steps : [], n = S.length; pStep = Math.max(0, Math.min(pStep, Math.max(0, n - 1)));
+  const s = S[pStep], prev = pStep ? S[pStep - 1] : null, code = pCustom != null ? pCustom : p[pVer];
+  let note = "", bad = false;
+  if (!R) note = eng.ready ? "Running…" : "Python is loading (the first time takes about a minute)…";
+  else if (!n) { note = `<b class="bad">${esc(R.error || "Nothing to show.")}</b>`; bad = true; }
+  else if (s.ev === "error") { note = `<b class="bad">${esc(R.error)}</b>: nothing caught it, so the program stops here. In a test, this shows as <b>ERROR</b>.`; bad = true; }
+  else if (s.ev === "return") note = `<b>${esc(s.fn)}()</b> returns ${valH(s.ret, s.heap)}` + (notes[s.line] ? ` · ${inl(notes[s.line])}` : "");
+  else if (s.ev === "end") note = `<b>Finished.</b> ` + (notes[s.line] ? inl(notes[s.line]) : "Look at what was printed.");
+  else note = notes[s.line] ? inl(notes[s.line]) : `Next line to run: <b>${s.line}</b>.`;
+  const errLine = s && s.ev === "error" ? s.line : null, curLine = s && s.ev !== "error" ? s.line : null, prevLine = prev ? prev.line : null;
+  const cls = k => k === errLine ? "err" : k === curLine ? "cur" : k === prevLine ? "prev" : "";
+  const mark = k => k === errLine ? "✕" : k === curLine ? (s.ev === "line" ? "▶" : "◀") : "";
+  box.innerHTML = `<h1>Bug patterns, step by step</h1>
+    <p class="meta">Each one is a tiny program with the bug in it. Step through it line by line and watch the variables change, then switch to the fixed version and compare.</p>
+    <div class="pchips" id="pChips">${DATA.learn.patterns.map((q, i) => `<button data-p="${q.id}" aria-pressed="${q.id === pId}">${i + 1} · ${esc(SHORT[q.id] || q.title)}</button>`).join("")}</div>
+    <div class="say"><h2 style="margin-top:0">${esc(p.title)}</h2><p class="watch"><b>Watch:</b> ${inl(p.watch)}</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><div class="seg" role="group" aria-label="Version">
+        <button data-v="buggy" aria-pressed="${pCustom == null && pVer === "buggy"}">Buggy version</button><button data-v="fixed" aria-pressed="${pCustom == null && pVer === "fixed"}">Fixed version</button>${pCustom != null ? `<button aria-pressed="true">Your version</button>` : ""}</div>
+        ${eng.ready ? `<button class="btn" id="pEditBtn">${pEdit ? "Cancel editing" : "Edit this code"}</button>` : ""}</div></div>
+    <div class="nav"><button class="btn" id="pBack"${pStep ? "" : " disabled"}>← Back</button>
+      <input type="range" id="pSlide" min="0" max="${Math.max(0, n - 1)}" value="${pStep}" aria-label="Step">
+      <button class="btn primary" id="pNext"${pStep < n - 1 ? "" : " disabled"}>Next →</button>
+      <button class="btn" id="pPlay">${pPlay ? "Pause" : "Play"}</button><span class="cnt">${n ? `Step ${pStep + 1} of ${n}` : ""}</span></div>
+    <div class="pnote${bad ? " bad" : ""}" aria-live="polite">${note}</div>
+    <div class="pgrid"><div><div class="cbox"><div class="hd"><span>${pCustom != null ? "your code" : pVer === "buggy" ? "buggy version" : "fixed version"}</span><span>▶ next line to run</span></div>
+      ${pEdit ? `<textarea class="ped" id="pEd" wrap="off" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">${esc(code)}</textarea>
+        <div style="padding:8px 12px;border-top:1px solid var(--line)"><button class="btn primary" id="pRunMine">Step through my version</button></div>`
+        : `<div class="cview" id="pCode">${codeLines(code, {cls, mark})}</div>`}</div>
+      <div class="pout" style="margin-top:12px"><small style="color:var(--mute)">Printed so far</small><pre>${s && s.out ? esc(s.out) : '<span style="color:var(--mute)">(nothing yet)</span>'}</pre></div>
+      ${pCustom == null ? `<div class="card" style="margin-top:12px"><h3>The rule</h3><p style="margin:0">${inl(p.rule)}</p></div>` : ""}</div>
+      <div>${s ? stateH(s, prev) : ""}<div class="legend"><span><i style="background:var(--amber)"></i>just changed</span><span><i style="background:${COL[0]}"></i>same #label = same object</span></div></div></div>`;
+  box.querySelectorAll("#pChips button").forEach(b => b.addEventListener("click", () => { stopPlay(); pId = b.dataset.p; pVer = "buggy"; pCustom = null; pEdit = false; pRes = null; store.set("patId", pId); drawPat(); loadTrace(); }));
+  box.querySelectorAll(".seg button[data-v]").forEach(b => b.addEventListener("click", () => { stopPlay(); pVer = b.dataset.v; pCustom = null; pEdit = false; pRes = null; drawPat(); loadTrace(); }));
+  if ($("#pEditBtn")) $("#pEditBtn").addEventListener("click", () => { stopPlay(); pEdit = !pEdit; drawPat(); if (pEdit) $("#pEd").focus(); });
+  if ($("#pRunMine")) $("#pRunMine").addEventListener("click", () => { pCustom = $("#pEd").value.replace(/[‘’]/g, "'").replace(/[“”]/g, '"'); pEdit = false; pRes = null; drawPat(); loadTrace(); });
+  if ($("#pEd")) $("#pEd").addEventListener("keydown", e => { if (e.key === "Tab") { e.preventDefault(); document.execCommand("insertText", false, "    "); } });
+  $("#pBack").addEventListener("click", () => { stopPlay(); pStep--; drawPat(); });
+  $("#pNext").addEventListener("click", () => { stopPlay(); pStep++; drawPat(); });
+  $("#pSlide").addEventListener("input", e => { stopPlay(); pStep = +e.target.value; drawPat(); });
+  $("#pPlay").addEventListener("click", () => {
+    if (pPlay) { stopPlay(); drawPat(); return; }
+    if (pStep >= n - 1) pStep = 0;
+    pPlay = setInterval(() => { if (pStep >= (pRes ? pRes.steps.length : 0) - 1) { stopPlay(); } else pStep++; drawPat(); }, 1300); drawPat();
+  });
+  const cv = $("#pCode"); if (cv) scrollToMark(cv);
+  const chip = box.querySelector('#pChips button[aria-pressed="true"]'); if (chip) chip.scrollIntoView({block: "nearest", inline: "nearest"});
+}
+document.addEventListener("keydown", e => {
+  if (!LEARN.has(cur) || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
+  const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (!d) return;
+  e.preventDefault();
+  if (cur === "demo") { dI += d; drawDemo(); } else if (pRes) { stopPlay(); pStep += d; drawPat(); }
+});
+
+/* ---------- drawer on narrow screens ---------- */
+function closeSide() { $("#side").classList.remove("open"); $("#menuBtn").setAttribute("aria-expanded", "false"); const s = $(".scrim"); if (s) s.remove(); }
+$("#menuBtn").addEventListener("click", () => {
+  if ($("#side").classList.toggle("open")) { $("#menuBtn").setAttribute("aria-expanded", "true"); const s = document.createElement("div"); s.className = "scrim"; s.addEventListener("click", closeSide); document.body.appendChild(s); } else closeSide();
+});
+window.addEventListener("pagehide", () => { if (cur && cur !== "quiz") store.set("code:" + cur, ed.value); });
+
+/* ---------- start ---------- */
+fetch("data.json").then(r => r.json()).then(d => {
+  DATA = d; d.exercises.forEach(e => EX[e.id] = e); dI = store.get("demoStep", 0); pId = store.get("patId", "thrown"); route(); boot();
+}).catch(() => { $("#main").innerHTML = `<p class="note">The exercises could not load. Reload the page.</p>`; });
+}
+</script>
+</body>
+</html>
