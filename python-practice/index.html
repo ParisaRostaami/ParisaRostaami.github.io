@@ -897,13 +897,13 @@ const UV = {
       <tr><td><b>Surrogates</b>: the numbers 0xD800 to 0xDFFF are not real characters</td><td class="mono">ED A0 80</td></tr>
       <tr><td>A number above 0x10FFFF (1,114,111)</td><td class="mono">F4 90 80 80</td></tr></table>`},
   broken: {html: () => `<p style="margin:0 0 6px"><b>1. A byte that can't start a character.</b> The bad piece is that one byte.</p>
-      <div class="mrow">${hexBox("61", "a")}${hexBox("FF", "�", true)}${hexBox("62", "b")}<span class="arrow">→</span><b class="mono">"a�b"</b></div>
+      <div class="mrow">${hexBox("61", "a")}${hexBox("FF", "\uFFFD", true)}${hexBox("62", "b")}<span class="arrow">→</span><b class="mono">"a\uFFFDb"</b></div>
       <p style="margin:12px 0 6px"><b>2. A good first byte, but not enough continuation bytes.</b> The bad piece is the first byte plus the continuation bytes that did come.</p>
-      <div class="mrow">${hexBox("E2", "needs 2 more", true)}${hexBox("82", "", true)}${hexBox("41", "A")}<span class="arrow">→</span><b class="mono">"�A"</b><span style="color:var(--mute)">one � for E2 82 together</span></div>
-      <p style="margin:12px 0 6px"><b>3. A complete character whose number is overlong, a surrogate, or too big.</b> The bad piece is all of its bytes: one �.</p>
-      <div class="mrow">${hexBox("ED", "", true)}${hexBox("A0", "", true)}${hexBox("80", "", true)}<span class="arrow">→</span><b class="mono">"�"</b><span style="color:var(--mute)">a surrogate (0xD800), so one � for all three</span></div>
+      <div class="mrow">${hexBox("E2", "needs 2 more", true)}${hexBox("82", "", true)}${hexBox("41", "A")}<span class="arrow">→</span><b class="mono">"\uFFFDA"</b><span style="color:var(--mute)">one \uFFFD for E2 82 together</span></div>
+      <p style="margin:12px 0 6px"><b>3. A complete character whose number is overlong, a surrogate, or too big.</b> The bad piece is all of its bytes: one \uFFFD.</p>
+      <div class="mrow">${hexBox("ED", "", true)}${hexBox("A0", "", true)}${hexBox("80", "", true)}<span class="arrow">→</span><b class="mono">"\uFFFD"</b><span style="color:var(--mute)">a surrogate (0xD800), so one \uFFFD for all three</span></div>
       <p style="margin:12px 0 6px"><b>Two kinds in a row:</b> <span class="mono">C0</span> is never valid (kind 1), then <span class="mono">80</span> is a continuation byte at the start (kind 1 again).</p>
-      <div class="mrow">${hexBox("C0", "�", true)}${hexBox("80", "�", true)}<span class="arrow">→</span><b class="mono">"��"</b></div>`},
+      <div class="mrow">${hexBox("C0", "\uFFFD", true)}${hexBox("80", "\uFFFD", true)}<span class="arrow">→</span><b class="mono">"\uFFFD\uFFFD"</b></div>`},
   truncate: {
     html: () => `<label style="display:flex;align-items:center;gap:10px;font-size:16px">max_bytes = <b id="trN" class="mono">3</b><input type="range" id="trS" min="0" max="6" value="3" style="flex:1;accent-color:var(--teal);min-height:44px"></label>
       <div class="cut" id="trBox"></div><p style="margin:4px 0 0">truncate("héllo", <span id="trN2">3</span>) = <b class="mono" id="trR"></b></p>`,
@@ -928,7 +928,7 @@ const UV = {
       <li>The first byte's label says the length: <code>0</code>, <code>110</code>, <code>1110</code>, <code>11110</code>. Continuation bytes start with <code>10</code>.</li>
       <li><code>&gt;&gt;</code> drops bits, <code>&amp; 0x3F</code> keeps the last 6, <code>|</code> adds a label.</li>
       <li>Invalid: <code>C0</code>, <code>C1</code>, <code>F5</code>–<code>FF</code>, a stray continuation byte, overlong, surrogates, above 0x10FFFF.</li>
-      <li>Broken data: one <code>�</code> per bad piece in replace mode, <code>ValueError</code> in strict mode.</li>
+      <li>Broken data: one <code>\uFFFD</code> per bad piece in replace mode, <code>ValueError</code> in strict mode.</li>
       <li>Never cut a character in half, and keep unfinished bytes waiting for the next chunk.</li></ul>`},
 };
 const ULES = [
@@ -950,8 +950,8 @@ const ULES = [
     v: "decode", q: ["Which byte tells you how many bytes the character has?", ["The last byte", "Every byte", "The first byte"], 2, "Only the first byte carries the length label. The others all start with `10`."]},
   {t: "Bytes that are never allowed", b: "Some data looks like UTF-8 but breaks the rules. A decoder has to notice each of these:",
     v: "invalid", q: ["Is `C0 80` valid UTF-8?", ["Yes: it is the number 0", "No: it is overlong, and C0 is never valid", "Yes: it is 2 bytes"], 1, "0 fits in 1 byte (`00`). Writing it with 2 bytes is **overlong**, so it's invalid."]},
-  {t: "Broken data: three kinds", b: "The decoder reads one character at a time. When something is wrong, it finds a **bad piece**. In **strict** mode it raises `ValueError`. In **replace** mode it writes **one** `�` for the whole bad piece and keeps going.",
-    v: "broken", q: ["In replace mode, what is `b\"\\xe2\\x82A\"`?", ['"��A"', '"�A"', '"A"'], 1, "`E2 82` is one unfinished character, so it becomes one `�`. Then `A` is fine."]},
+  {t: "Broken data: three kinds", b: "The decoder reads one character at a time. When something is wrong, it finds a **bad piece**. In **strict** mode it raises `ValueError`. In **replace** mode it writes **one** `\uFFFD` for the whole bad piece and keeps going.",
+    v: "broken", q: ["In replace mode, what is `b\"\\xe2\\x82A\"`?", ['"\uFFFD\uFFFDA"', '"\uFFFDA"', '"A"'], 1, "`E2 82` is one unfinished character, so it becomes one `\uFFFD`. Then `A` is fine."]},
   {t: "Cutting text to N bytes", b: "`truncate(text, max_bytes)` keeps as much text as fits in `max_bytes`, but never cuts a character in half. Move the slider: the cut can only land between characters.",
     v: "truncate", q: ['What is `truncate("héllo", 2)`?', ['"hé"', '"h"', '"h" plus half of é'], 1, "After h there is only 1 byte left, and é needs 2. A character is never split, so the answer is `\"h\"`."]},
   {t: "Bytes that arrive in pieces", b: "Sometimes bytes arrive in chunks, like a download, and one character can be split between two chunks. The incremental decoder **keeps the unfinished bytes waiting** until the next chunk comes.",
