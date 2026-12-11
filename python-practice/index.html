@@ -39,7 +39,7 @@ button{cursor:pointer}
 .clock b{font-variant-numeric:tabular-nums;font-size:20px;min-width:3.6em;text-align:right;white-space:nowrap}
 .clock.over b{color:var(--claret)}
 .clock .btn{min-height:36px;padding:0 10px;border:0;background:transparent;color:var(--teal)}
-.pystat{font-size:13px;color:var(--mute);white-space:nowrap}
+.pystat{font-size:13px;color:var(--mute)}
 .pystat.err{color:var(--claret)}
 .wrap{display:grid;grid-template-columns:270px minmax(0,1fr);align-items:start}
 nav.side{position:sticky;top:65px;max-height:calc(100vh - 65px);overflow:auto;padding:14px 10px 30px max(1.5vw,10px);border-right:1px solid var(--line)}
@@ -202,6 +202,42 @@ pre.ro .hl{background:var(--sel)}
 .bx small{font-size:11px;color:var(--teal);font-weight:700}
 .pout pre{margin:4px 0 0;padding:10px;min-height:40px;background:var(--code);border:1px solid var(--line);border-radius:8px;overflow-x:auto;font-size:14px}
 .ped{width:100%;min-height:260px;padding:10px 12px;border:0;background:var(--code);font-family:ui-monospace,Menlo,monospace;font-size:16px;line-height:22px;white-space:pre;resize:vertical;tab-size:4}
+
+/* UTF-8 from zero */
+.les{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px clamp(14px,3vw,24px);margin-bottom:12px}
+.les h2{font-size:clamp(22px,2.6vw,28px);line-height:1.15;margin:4px 0 8px}
+.les>p{font-size:17px;max-width:72ch;margin:0 0 12px}
+.vis{background:var(--code);border:1px solid var(--line);border-radius:12px;padding:14px;margin:6px 0 14px;overflow-x:auto}
+.tg{display:flex;gap:6px;flex-wrap:wrap}
+.bt{min-width:52px;min-height:64px;border:1px solid var(--line);border-radius:10px;background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.bt b{font-size:24px;font-family:ui-monospace,Menlo,monospace}
+.bt small{font-size:12px;color:var(--mute)}
+.bt[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:var(--onteal)}
+.bt[aria-pressed=true] small{color:inherit}
+.tgout{font-size:18px;margin:12px 0 0}
+.ub{display:inline-flex;flex-direction:column;align-items:center;gap:3px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--panel);margin:0 8px 8px 0}
+.ubits{font-family:ui-monospace,Menlo,monospace;font-size:19px;letter-spacing:1px}
+.ul{color:var(--mute)}.up{color:var(--teal);font-weight:800}
+.ub small{font-size:13px;color:var(--mute)}
+.bad{background:var(--claretbg);border-color:var(--claret)}
+.mrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:6px 0}
+.mrow .arrow{color:var(--mute);font-size:20px}
+.mono{font-family:ui-monospace,Menlo,monospace}
+.ttab{border-collapse:collapse;font-size:15px}
+.ttab td,.ttab th{border-bottom:1px solid var(--line);padding:6px 12px 6px 0;text-align:left;vertical-align:top}
+.ttab th{color:var(--mute);font-weight:600;font-size:13px}
+.qz{border-top:1px solid var(--line);padding-top:12px}
+.qz p{margin:0 0 8px;font-weight:600}
+.qz .opts{display:flex;flex-wrap:wrap;gap:8px}
+.qz .opts button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-family:inherit}
+.qz .opts button.y{background:var(--tealbg);border-color:var(--teal);color:var(--teal);font-weight:700}
+.qz .opts button.n{background:var(--claretbg);border-color:var(--claret);color:var(--claret)}
+.qz .why{margin:10px 0 0;max-width:72ch}
+.cut{display:flex;align-items:flex-end;gap:2px;flex-wrap:wrap;margin:8px 0}
+.cut .ch{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border-radius:10px;border:1px solid var(--line)}
+.cut .ch.in{background:var(--tealbg);border-color:var(--teal)}
+.cut .ch b{font-size:22px}
+.cut .ch small{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--mute)}
 @media (max-width:900px){
  .wrap{grid-template-columns:minmax(0,1fr)}
  .menu{display:inline-block}
@@ -254,6 +290,7 @@ pre.ro .hl{background:var(--sel)}
     <section id="quizView" hidden></section>
     <section id="demoView" hidden></section>
     <section id="patView" hidden></section>
+    <section id="utfView" hidden></section>
   </main>
 </div>
 <script>
@@ -374,6 +411,7 @@ function renderSide() {
   $("#side").innerHTML =
     `<h3>Learn by watching</h3>` + item("demo", "Watch me debug Ex 1", "18 steps, 5 bugs, one method") +
     item("patterns", "Bug patterns, step by step", "13 small programs, line by line") +
+    item("utf8", "UTF-8 from zero", "13 short steps, before Ex 3") +
     `<h3>Start here</h3>` + item("quiz", "Predict the output", "35 short questions", "tonight") +
     `<h3>Drills · 75 bugs, easy to hard</h3>` + d.map(e => item(e.id, e.title, `${e.nbugs} bugs · ${e.total} tests · ${e.minutes} min`, e.plan)).join("") +
     `<h3>Practice kit · 37 bugs</h3>` + k.map(e => item(e.id, e.title, `${e.nbugs} bugs · ${e.total} tests · ${e.minutes} min`, e.plan)).join("") +
@@ -491,12 +529,13 @@ function open(id) {
   if (cur && EX[cur]) store.set("code:" + cur, ed.value);
   cur = id; store.set("last", id); renderSide(); closeSide(); stopPlay();
   $("#exView").hidden = !EX[id]; $("#quizView").hidden = id !== "quiz";
-  $("#demoView").hidden = id !== "demo"; $("#patView").hidden = id !== "patterns";
+  $("#demoView").hidden = id !== "demo"; $("#patView").hidden = id !== "patterns"; $("#utfView").hidden = id !== "utf8";
   $("#runBtn").hidden = !EX[id];
-  $("#topName").firstChild.textContent = EX[id] ? EX[id].title : {quiz: "Predict the output", demo: "Watch me debug Ex 1", patterns: "Bug patterns, step by step"}[id];
+  $("#topName").firstChild.textContent = EX[id] ? EX[id].title : {quiz: "Predict the output", demo: "Watch me debug Ex 1", patterns: "Bug patterns, step by step", utf8: "UTF-8 from zero"}[id];
   if (id === "quiz") { drawQuiz(); tDraw(); window.scrollTo(0, 0); return; }
   if (id === "demo") { drawDemo(); tDraw(); window.scrollTo(0, 0); return; }
   if (id === "patterns") { drawPat(); loadTrace(); tDraw(); window.scrollTo(0, 0); return; }
+  if (id === "utf8") { drawUtf(); tDraw(); window.scrollTo(0, 0); return; }
   const ex = EX[id];
   $("#exTitle").textContent = ex.title; drawMeta();
   ed.value = store.get("code:" + id, ex.code); gut._n = 0; renumber(); ed.scrollTop = 0; lastSel = [0, 0];
@@ -632,7 +671,7 @@ function drawQuiz() {
 
 
 /* ---------- learn by watching: guided demo ---------- */
-const LEARN = new Set(["demo", "patterns"]);
+const LEARN = new Set(["demo", "patterns", "utf8"]);
 const STAGES = [["run", "Run the tests"], ["read", "Read one failure"], ["find", "Find the line"], ["fix", "Fix one thing"]];
 let dI = 0;
 function loopStrip(on) {
@@ -796,8 +835,146 @@ document.addEventListener("keydown", e => {
   if (!LEARN.has(cur) || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
   const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (!d) return;
   e.preventDefault();
-  if (cur === "demo") { dI += d; drawDemo(); } else if (pRes) { stopPlay(); pStep += d; drawPat(); }
+  if (cur === "demo") { dI += d; drawDemo(); } else if (cur === "utf8") { uI += d; drawUtf(); } else if (pRes) { stopPlay(); pStep += d; drawPat(); }
 });
+
+
+/* ---------- learn: UTF-8 from zero ---------- */
+let uI = 0;
+const hx = n => n.toString(16).toUpperCase().padStart(2, "0");
+const U_SPLIT = {1: [7], 2: [5, 6], 3: [4, 6, 6], 4: [3, 6, 6, 6]}, U_LBL = {1: "0", 2: "110", 3: "1110", 4: "11110"};
+function u8parts(ch) {
+  const cp = ch.codePointAt(0), n = cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+  const bits = cp.toString(2).padStart(U_SPLIT[n].reduce((a, b) => a + b), "0"); let p = 0;
+  return {cp, n, parts: U_SPLIT[n].map((k, i) => { const c = bits.slice(p, p + k); p += k; const l = i ? "10" : U_LBL[n];
+    return {l, c, hex: hx(parseInt(l + c, 2)), role: i ? "continuation" : n === 1 ? "whole character" : "first byte"}; })};
+}
+const ub = (l, c, cap, bad) => `<span class="ub${bad ? " bad" : ""}"><span class="ubits"><span class="ul">${l}</span><span class="up">${c}</span></span><small>${cap}</small></span>`;
+const hexBox = (h, cap, bad) => `<span class="ub${bad ? " bad" : ""}"><span class="ubits">${h}</span><small>${cap || "&nbsp;"}</small></span>`;
+const UV = {
+  toggles: {
+    html: () => `<div class="tg">${[128, 64, 32, 16, 8, 4, 2, 1].map(v => { const on = v === 64 || v === 1; return `<button class="bt" data-v="${v}" aria-pressed="${on}" aria-label="bit worth ${v}"><b>${on ? 1 : 0}</b><small>${v}</small></button>`; }).join("")}</div>
+      <p class="tgout">= <b id="tgN">65</b> &nbsp;·&nbsp; hex <b class="mono" id="tgH">41</b> &nbsp;·&nbsp; as a character: <b id="tgC">A</b></p>`,
+    bind(root) {
+      const upd = () => { let n = 0; root.querySelectorAll(".bt").forEach(x => { if (x.getAttribute("aria-pressed") === "true") n += +x.dataset.v; });
+        $("#tgN").textContent = n; $("#tgH").textContent = hx(n); $("#tgC").textContent = n >= 33 && n < 127 ? String.fromCharCode(n) : "(no visible letter)"; };
+      root.querySelectorAll(".bt").forEach(b => b.addEventListener("click", () => { const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", on); b.querySelector("b").textContent = on ? 1 : 0; upd(); }));
+    }},
+  hexsplit: {html: () => `<div class="mrow">${[0x41, 0xC3, 0xA9, 0xFF].map(b => { const s2 = b.toString(2).padStart(8, "0");
+      return `<span class="ub"><span class="ubits"><span class="up">${s2.slice(0, 4)}</span> <span class="ul">${s2.slice(4)}</span></span><span class="ubits"><span class="up">${hx(b)[0]}</span>&nbsp;&nbsp;&nbsp;&nbsp;<span class="ul">${hx(b)[1]}</span></span><small>= ${b}</small></span>`; }).join("")}</div>
+      <p style="margin:6px 0 0;color:var(--mute)">Each group of 4 bits becomes one hex digit. A = 10, B = 11, C = 12, D = 13, E = 14, F = 15.</p>`},
+  chars: {html: () => `<table class="ttab"><tr><th>Character</th><th>ord() gives</th><th>in hex</th></tr>${["A", "é", "پ", "€", "😀"].map(c => `<tr><td style="font-size:20px">${c}</td><td class="mono">${c.codePointAt(0)}</td><td class="mono">0x${c.codePointAt(0).toString(16).toUpperCase()}</td></tr>`).join("")}</table>`},
+  sizes: {html: () => `<table class="ttab"><tr><th>Number</th><th>in hex</th><th>Bytes</th><th>Examples</th></tr>
+      <tr><td>0 to 127</td><td class="mono">up to 0x7F</td><td><b>1</b></td><td>A, z, 7</td></tr>
+      <tr><td>128 to 2,047</td><td class="mono">up to 0x7FF</td><td><b>2</b></td><td>é, Persian letters</td></tr>
+      <tr><td>2,048 to 65,535</td><td class="mono">up to 0xFFFF</td><td><b>3</b></td><td>€</td></tr>
+      <tr><td>65,536 to 1,114,111</td><td class="mono">up to 0x10FFFF</td><td><b>4</b></td><td>emoji</td></tr></table>`},
+  explorer: {
+    html: () => `<div class="mrow" id="uxChips">${["A", "é", "پ", "€", "😀"].map(c => `<button class="btn" data-c="${c}" style="min-width:52px;font-size:20px">${c}</button>`).join("")}</div><div id="uxOut" style="margin-top:10px"></div>`,
+    bind(root) {
+      const show = ch => { const r = u8parts(ch);
+        root.querySelector("#uxOut").innerHTML = `<p style="margin:0 0 8px">${esc(ch)} is <b>${r.cp}</b>, so it needs <b>${r.n} byte${r.n > 1 ? "s" : ""}</b>:</p><div>${r.parts.map(x => ub(x.l, x.c, x.hex + " · " + x.role)).join("")}</div>`;
+        root.querySelectorAll("#uxChips button").forEach(b => b.classList.toggle("primary", b.dataset.c === ch)); };
+      root.querySelectorAll("#uxChips button").forEach(b => b.addEventListener("click", () => show(b.dataset.c))); show("é");
+    }},
+  encode: {html: () => `<div class="mrow"><span class="mono">ord("é") = 233</span><span class="arrow">→</span><span>2 bytes, room for 11 bits</span></div>
+      <div class="mrow"><span>233 in 11 bits:</span><span class="ubits"><span class="up">00011101001</span></span></div>
+      <div class="mrow"><span>split 5 | 6:</span><span class="ubits"><span class="up">00011</span> | <span class="up">101001</span></span></div>
+      <div class="mrow"><span>add the labels:</span>${ub("110", "00011", "C3 · first byte")}${ub("10", "101001", "A9 · continuation")}</div>
+      <p style="margin:6px 0 0">So <b>é</b> is the bytes <b class="mono">C3 A9</b>, the same as <code>"é".encode("utf-8")</code>.</p>`},
+  ops: {html: () => `<table class="ttab"><tr><th>Python</th><th>Result for é (233)</th><th>What it does</th></tr>
+      <tr><td class="mono">cp &gt;&gt; 6</td><td class="mono">3 &nbsp;(00011)</td><td>drops the last 6 bits, leaving the first 5</td></tr>
+      <tr><td class="mono">cp &amp; 0x3F</td><td class="mono">41 &nbsp;(101001)</td><td>keeps only the last 6 bits (0x3F is 111111)</td></tr>
+      <tr><td class="mono">0xC0 | (cp &gt;&gt; 6)</td><td class="mono">0xC3</td><td>puts the label 110 in front (0xC0 is 11000000)</td></tr>
+      <tr><td class="mono">0x80 | (cp &amp; 0x3F)</td><td class="mono">0xA9</td><td>puts the label 10 in front (0x80 is 10000000)</td></tr></table>`},
+  decode: {html: () => `<div class="mrow">${hexBox("C3")}${hexBox("A9")}<span class="arrow">→</span>${ub("110", "00011", "first byte: label 110 = 2 bytes")}${ub("10", "101001", "continuation")}</div>
+      <div class="mrow"><span>drop the gray labels, join the green bits:</span><span class="ubits"><span class="up">00011</span><span class="up">101001</span></span><span class="arrow">→</span><b>233</b><span class="arrow">→</span><b style="font-size:22px">é</b></div>
+      <p style="margin:6px 0 0" class="mono">((0xC3 &amp; 0x1F) &lt;&lt; 6) | (0xA9 &amp; 0x3F)  ==  233</p>`},
+  invalid: {html: () => `<table class="ttab"><tr><th>Problem</th><th>Example</th></tr>
+      <tr><td>A byte that is never valid: <span class="mono">C0</span>, <span class="mono">C1</span>, <span class="mono">F5</span> to <span class="mono">FF</span></td><td class="mono">FF</td></tr>
+      <tr><td>A continuation byte (<span class="mono">80</span>–<span class="mono">BF</span>) where a character should start</td><td class="mono">80</td></tr>
+      <tr><td><b>Overlong</b>: more bytes than needed. A 2-byte result must be at least 128, a 3-byte one at least 2,048, a 4-byte one at least 65,536</td><td class="mono">C0 80 (0 in 2 bytes)</td></tr>
+      <tr><td><b>Surrogates</b>: the numbers 0xD800 to 0xDFFF are not real characters</td><td class="mono">ED A0 80</td></tr>
+      <tr><td>A number above 0x10FFFF (1,114,111)</td><td class="mono">F4 90 80 80</td></tr></table>`},
+  broken: {html: () => `<p style="margin:0 0 6px"><b>1. A byte that can't start a character.</b> The bad piece is that one byte.</p>
+      <div class="mrow">${hexBox("61", "a")}${hexBox("FF", "\uFFFD", true)}${hexBox("62", "b")}<span class="arrow">→</span><b class="mono">"a\uFFFDb"</b></div>
+      <p style="margin:12px 0 6px"><b>2. A good first byte, but not enough continuation bytes.</b> The bad piece is the first byte plus the continuation bytes that did come.</p>
+      <div class="mrow">${hexBox("E2", "needs 2 more", true)}${hexBox("82", "", true)}${hexBox("41", "A")}<span class="arrow">→</span><b class="mono">"\uFFFDA"</b><span style="color:var(--mute)">one \uFFFD for E2 82 together</span></div>
+      <p style="margin:12px 0 6px"><b>3. A complete character whose number is overlong, a surrogate, or too big.</b> The bad piece is all of its bytes: one \uFFFD.</p>
+      <div class="mrow">${hexBox("ED", "", true)}${hexBox("A0", "", true)}${hexBox("80", "", true)}<span class="arrow">→</span><b class="mono">"\uFFFD"</b><span style="color:var(--mute)">a surrogate (0xD800), so one \uFFFD for all three</span></div>
+      <p style="margin:12px 0 6px"><b>Two kinds in a row:</b> <span class="mono">C0</span> is never valid (kind 1), then <span class="mono">80</span> is a continuation byte at the start (kind 1 again).</p>
+      <div class="mrow">${hexBox("C0", "\uFFFD", true)}${hexBox("80", "\uFFFD", true)}<span class="arrow">→</span><b class="mono">"\uFFFD\uFFFD"</b></div>`},
+  truncate: {
+    html: () => `<label style="display:flex;align-items:center;gap:10px;font-size:16px">max_bytes = <b id="trN" class="mono">3</b><input type="range" id="trS" min="0" max="6" value="3" style="flex:1;accent-color:var(--teal);min-height:44px"></label>
+      <div class="cut" id="trBox"></div><p style="margin:4px 0 0">truncate("héllo", <span id="trN2">3</span>) = <b class="mono" id="trR"></b></p>`,
+    bind(root) {
+      const word = [["h", "68"], ["é", "C3 A9"], ["l", "6C"], ["l", "6C"], ["o", "6F"]];
+      const upd = () => { const n = +root.querySelector("#trS").value; let used = 0, out = "", stopped = false;
+        root.querySelector("#trBox").innerHTML = word.map(([c, b]) => { const k = b.split(" ").length, ok = !stopped && used + k <= n;
+          if (ok) { used += k; out += c; } else stopped = true;
+          return `<span class="ch${ok ? " in" : ""}"><b>${c}</b><small>${b}</small></span>`; }).join("");
+        root.querySelector("#trN").textContent = n; root.querySelector("#trN2").textContent = n; root.querySelector("#trR").textContent = JSON.stringify(out); };
+      root.querySelector("#trS").addEventListener("input", upd); upd();
+    }},
+  chunks: {html: () => `<p style="margin:0 0 6px">€ is <span class="mono">E2 82 AC</span>, but it arrives in two chunks:</p>
+      <table class="ttab"><tr><th>Call</th><th>Returns</th><th>pending()</th></tr>
+      <tr><td class="mono">feed(b"\\xe2\\x82")</td><td class="mono">""</td><td><b>2</b> &nbsp;(E2 82 wait for one more byte)</td></tr>
+      <tr><td class="mono">feed(b"\\xac")</td><td class="mono">"€"</td><td><b>0</b></td></tr>
+      <tr><td class="mono">flush()</td><td class="mono">""</td><td>nothing waiting, so all good</td></tr></table>
+      <p style="margin:10px 0 0">If <code>flush()</code> is called while bytes are still waiting, the stream ended in the middle of a character: clear the waiting bytes and raise <code>ValueError</code>.</p>`},
+  recap: {html: () => `<ul style="margin:0;padding-left:20px">
+      <li>A byte is 8 bits and holds 0 to 255. Hex writes a byte as two digits.</li>
+      <li>Every character is a number (<code>ord</code>). UTF-8 stores it in 1 to 4 bytes.</li>
+      <li>The first byte's label says the length: <code>0</code>, <code>110</code>, <code>1110</code>, <code>11110</code>. Continuation bytes start with <code>10</code>.</li>
+      <li><code>&gt;&gt;</code> drops bits, <code>&amp; 0x3F</code> keeps the last 6, <code>|</code> adds a label.</li>
+      <li>Invalid: <code>C0</code>, <code>C1</code>, <code>F5</code>–<code>FF</code>, a stray continuation byte, overlong, surrogates, above 0x10FFFF.</li>
+      <li>Broken data: one <code>\uFFFD</code> per bad piece in replace mode, <code>ValueError</code> in strict mode.</li>
+      <li>Never cut a character in half, and keep unfinished bytes waiting for the next chunk.</li></ul>`},
+};
+const ULES = [
+  {t: "Bits and bytes", b: "A **bit** is one switch: 0 or 1. A **byte** is 8 bits in a row. Each position is worth a value: 128, 64, 32, 16, 8, 4, 2, 1. Add up the values of the switches that are on. Tap the switches.",
+    v: "toggles", q: ["Turn all 8 switches on. What number is that?", ["256", "255", "8"], 1, "128 + 64 + 32 + 16 + 8 + 4 + 2 + 1 = 255. So one byte holds a number from 0 to 255."]},
+  {t: "Hex: a short way to write a byte", b: "Writing 8 zeros and ones is long, so a byte is usually written as two **hex** digits. Hex digits go 0 to 9, then A to F (A = 10 up to F = 15). In Python, `0x` in front means hex: `0x41` is 65.",
+    v: "hexsplit", q: ["What is the byte `1111 1111` in hex?", ["11", "88", "FF"], 2, "`1111` is 15, which is F. Two of them make FF, which is 255."]},
+  {t: "Every character is a number", b: "Python gives every character a number, called its **code point**. `ord()` turns a character into its number, and `chr()` turns a number back into a character. English letters have small numbers; other alphabets and emoji have bigger ones.",
+    v: "chars", q: ["What does `chr(65)` give?", ['"A"', '"65"', '"a"'], 0, "`chr` turns a number into its character, and 65 is A."]},
+  {t: "The problem: one byte is too small", b: "One byte holds at most 255, but code points go up to 1,114,111. So big numbers need several bytes. **UTF-8** is the rule for how many bytes to use (1 to 4) and how to split the number across them.",
+    v: "sizes", q: ["How many bytes does € (8364) need?", ["2", "3", "1"], 1, "8364 is between 2,048 and 65,535, so it needs 3 bytes."]},
+  {t: "Every byte starts with a label", b: "Each byte begins with a small **label**, and the rest of the byte holds a piece of the number. The first byte's label says how many bytes the character uses: `0` = 1, `110` = 2, `1110` = 3, `11110` = 4. Every other byte starts with `10`; these are **continuation bytes**. Tap a character: the gray bits are labels, the green bits are the number.",
+    v: "explorer", q: ["A byte starts with `10`. What is it?", ["The start of a 2-byte character", "A continuation byte: it can never start a character", "A 1-byte character"], 1, "Only continuation bytes start with `10`. If one shows up where a character should start, the data is broken."]},
+  {t: "Encoding é by hand", b: "`ord(\"é\")` is 233, so é needs 2 bytes. A 2-byte character has room for 5 + 6 = 11 bits of the number. Write 233 in 11 bits, split it 5 | 6, and put the labels in front.",
+    v: "encode", q: ["ñ is 241, which is `11110001` in binary. What are its two bytes?", ["C3 A9", "F1", "C3 B1"], 2, "241 in 11 bits is `00011 110001`. With labels: `110 00011` = C3 and `10 110001` = B1."]},
+  {t: "The same steps in Python", b: "In code you don't write bits by hand. Three tools do it: `>>` slides the bits right and drops the last ones, `&` keeps only some bits, and `|` puts a label in front.",
+    v: "ops", q: ["What does `x & 0x3F` give you?", ["The first 6 bits of x", "The last 6 bits of x", "x moved by 6"], 1, "`0x3F` is `111111`, six ones. `&` keeps a bit only where both sides are 1, so only the last 6 bits survive. A wrong mask here (like `0x1F`, five ones) is a classic bug."]},
+  {t: "Decoding: bytes back to a character", b: "Read the first byte's label to know how many bytes to take. Drop all the labels, keep the green bits, and join them in order. That gives the number back.",
+    v: "decode", q: ["Which byte tells you how many bytes the character has?", ["The last byte", "Every byte", "The first byte"], 2, "Only the first byte carries the length label. The others all start with `10`."]},
+  {t: "Bytes that are never allowed", b: "Some data looks like UTF-8 but breaks the rules. A decoder has to notice each of these:",
+    v: "invalid", q: ["Is `C0 80` valid UTF-8?", ["Yes: it is the number 0", "No: it is overlong, and C0 is never valid", "Yes: it is 2 bytes"], 1, "0 fits in 1 byte (`00`). Writing it with 2 bytes is **overlong**, so it's invalid."]},
+  {t: "Broken data: three kinds", b: "The decoder reads one character at a time. When something is wrong, it finds a **bad piece**. In **strict** mode it raises `ValueError`. In **replace** mode it writes **one** `\uFFFD` for the whole bad piece and keeps going.",
+    v: "broken", q: ["In replace mode, what is `b\"\\xe2\\x82A\"`?", ['"\uFFFD\uFFFDA"', '"\uFFFDA"', '"A"'], 1, "`E2 82` is one unfinished character, so it becomes one `\uFFFD`. Then `A` is fine."]},
+  {t: "Cutting text to N bytes", b: "`truncate(text, max_bytes)` keeps as much text as fits in `max_bytes`, but never cuts a character in half. Move the slider: the cut can only land between characters.",
+    v: "truncate", q: ['What is `truncate("héllo", 2)`?', ['"hé"', '"h"', '"h" plus half of é'], 1, "After h there is only 1 byte left, and é needs 2. A character is never split, so the answer is `\"h\"`."]},
+  {t: "Bytes that arrive in pieces", b: "Sometimes bytes arrive in chunks, like a download, and one character can be split between two chunks. The incremental decoder **keeps the unfinished bytes waiting** until the next chunk comes.",
+    v: "chunks", q: ['After `feed(b"\\xe2\\x82")`, what is `pending()`?', ["0", "3", "2"], 2, "Two bytes, E2 and 82, are waiting for the last byte of €."]},
+  {t: "You're ready for Ex 3", b: "That's everything Ex 3 needs. Here it is on one screen:", v: "recap", end: true},
+];
+const uAns = {};
+function drawUtf() {
+  uI = Math.max(0, Math.min(uI, ULES.length - 1)); store.set("utfStep", uI);
+  const L = ULES[uI], V = UV[L.v], a = uAns[uI];
+  $("#utfView").innerHTML = `<h1>UTF-8 from zero</h1><p class="meta">${ULES.length} short steps. Each one has a picture to play with and one question. About 15 minutes.</p>
+    <div class="nav"><button class="btn" id="uBack"${uI ? "" : " disabled"}>← Back</button><div class="prog"><i style="width:${Math.round(100 * (uI + 1) / ULES.length)}%"></i></div>
+      <span class="cnt">Step ${uI + 1} of ${ULES.length}</span>${uI < ULES.length - 1 ? `<button class="btn primary" id="uNext">Next →</button>` : `<button class="btn" id="uAgain">Start over</button>`}</div>
+    <div class="les"><h2>${esc(L.t)}</h2><p>${inl(L.b)}</p><div class="vis" id="uVis">${V.html()}</div>
+    ${L.q ? `<div class="qz"><p>${inl(L.q[0])}</p><div class="opts">${L.q[1].map((o, i) => `<button data-i="${i}" class="${a == null ? "" : i === L.q[2] ? "y" : i === a ? "n" : ""}">${inl(o)}</button>`).join("")}</div>
+      ${a == null ? "" : `<p class="why"><b style="color:${a === L.q[2] ? "var(--teal)" : "var(--claret)"}">${a === L.q[2] ? "Right." : "Not quite."}</b> ${inl(L.q[3])}</p>`}</div>` : ""}
+    ${L.end ? `<p style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 0"><a class="btn primary" style="display:inline-flex;align-items:center;text-decoration:none" href="#k3">Open Ex 3</a></p>` : ""}</div>`;
+  if (V.bind) V.bind($("#uVis"));
+  $("#uBack").addEventListener("click", () => { uI--; drawUtf(); });
+  if ($("#uNext")) $("#uNext").addEventListener("click", () => { uI++; drawUtf(); window.scrollTo(0, 0); });
+  if ($("#uAgain")) $("#uAgain").addEventListener("click", () => { uI = 0; drawUtf(); });
+  $("#utfView").querySelectorAll(".qz .opts button").forEach(b => b.addEventListener("click", () => { uAns[uI] = +b.dataset.i; drawUtf(); }));
+}
 
 /* ---------- drawer on narrow screens ---------- */
 function closeSide() { $("#side").classList.remove("open"); $("#menuBtn").setAttribute("aria-expanded", "false"); const s = $(".scrim"); if (s) s.remove(); }
@@ -808,7 +985,7 @@ window.addEventListener("pagehide", () => { if (cur && cur !== "quiz") store.set
 
 /* ---------- start ---------- */
 fetch("data.json").then(r => r.json()).then(d => {
-  DATA = d; d.exercises.forEach(e => EX[e.id] = e); dI = store.get("demoStep", 0); pId = store.get("patId", "thrown"); route(); boot();
+  DATA = d; d.exercises.forEach(e => EX[e.id] = e); dI = store.get("demoStep", 0); pId = store.get("patId", "thrown"); uI = store.get("utfStep", 0); route(); boot();
 }).catch(() => { $("#main").innerHTML = `<p class="note">The exercises could not load. Reload the page.</p>`; });
 }
 </script>
